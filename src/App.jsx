@@ -1,5 +1,6 @@
 import React, { Suspense, lazy } from 'react';
 import BarraClienta from './components/BarraClienta';
+import InvitacionTemporada from './components/InvitacionTemporada';
 import TransicionesWeb from './components/TransicionesWeb';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
@@ -35,6 +36,7 @@ const NuevaContrasena = lazy(() => import('./pages/NuevaContrasena'));
 const EventoPublico = lazy(() => import('./pages/EventoPublico'));
 const Boleto = lazy(() => import('./pages/Boleto'));
 const NoEncontrado = lazy(() => import('./pages/NoEncontrado'));
+const Temporada = lazy(() => import('./pages/Temporada'));
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { hasNutritionAccess } from './lib/plans';
 import { useLocalNotifications } from './hooks/useLocalNotifications';
@@ -121,7 +123,7 @@ const AuthDeepLinkHandler = () => {
   return null;
 };
 
-const ProtectedRoute = ({ children, requireRole, requireNutrition }) => {
+const ProtectedRoute = ({ children, requireRole, requireNutrition, allowInactive }) => {
   const { user, role, membershipStatus, plan, loading } = useAuth();
   
   // Si estamos cargando la sesión inicial o el rol, esperar
@@ -151,7 +153,7 @@ const ProtectedRoute = ({ children, requireRole, requireNutrition }) => {
 
   // PATRÓN SANTUARIO: Si soy CLIENT pero no tengo plan activo, lo redirijo a la página de planes (o landing web)
   // Solo aplicamos esto si estamos en una ruta que requiere ser cliente (portal, nutricion, etc)
-  if (allowedRoles.includes('CLIENT') && role === 'CLIENT' && membershipStatus !== 'ACTIVE') {
+  if (!allowInactive && allowedRoles.includes('CLIENT') && role === 'CLIENT' && membershipStatus !== 'ACTIVE') {
     const isNativeApp = Capacitor.isNativePlatform();
     return <Navigate to={isNativeApp ? "/planes" : "/"} replace />;
   }
@@ -259,6 +261,11 @@ function App() {
           <Route path="/mi-cuenta" element={<ProtectedRoute requireRole={['CLIENT', 'COACH']}><MiCuenta /></ProtectedRoute>} />
           {moduloActivo('cumpleanos') && <Route path="/cumpleanos" element={<ProtectedRoute requireRole={['CLIENT', 'COACH', 'ADMIN']}><Cumpleanos /></ProtectedRoute>} />}
           {moduloActivo('eventos') && <Route path="/eventos" element={<ProtectedRoute requireRole={['CLIENT', 'COACH', 'ADMIN']}><Eventos /></ProtectedRoute>} />}
+          {/* Recap de diciembre: también para quien ya no tiene plan activo (su temporada sí existió) */}
+          {import.meta.env.DEV && <Route path="/temporada-demo" element={<Temporada demo />} />}
+          <Route path="/coach/temporada" element={<ProtectedRoute requireRole="COACH"><Temporada modo="coach" /></ProtectedRoute>} />
+          <Route path="/admin/temporada" element={<ProtectedRoute requireRole="ADMIN"><Temporada modo="estudio" /></ProtectedRoute>} />
+          <Route path="/temporada" element={<ProtectedRoute requireRole="CLIENT" allowInactive><Temporada /></ProtectedRoute>} />
           <Route path="/ajustes" element={<ProtectedRoute requireRole={['CLIENT', 'COACH']}><Ajustes /></ProtectedRoute>} />
           
           {/* Rutas Privadas Coach */}
@@ -284,6 +291,7 @@ function App() {
         <MarcaTemporada />
         {/* Barra de la clienta: UNA sola para todas sus pantallas (la burbuja se desliza). */}
         <BarraClienta />
+        <InvitacionTemporada />
       </Router>
     </AuthProvider>
   );

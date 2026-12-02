@@ -161,10 +161,78 @@ function PetalosCayendo() {
   ));
 }
 
+
+/* ── Navidad ────────────────────────────────────────────────────────────── */
+const ALLURA = 'https://fonts.googleapis.com/css2?family=Allura&display=swap';
+
+function Nevada() {
+  const copos = useMemo(() => Array.from({ length: 46 }, (_, i) => ({
+    left: (i * 37) % 100, size: 2 + (i % 4) * 1.3, delay: (i % 12) * 0.12, dur: 3.2 + (i % 5) * 0.5, dx: (i % 2 ? 1 : -1) * (10 + (i % 6) * 5),
+  })), []);
+  return copos.map((c, i) => (
+    <motion.span key={i} aria-hidden="true"
+      initial={{ y: '-6vh', opacity: 0 }} animate={{ y: '106vh', x: c.dx, opacity: [0, 0.95, 0.95, 0] }}
+      transition={{ delay: c.delay, duration: c.dur, ease: 'linear' }}
+      style={{ position: 'absolute', top: 0, left: `${c.left}%`, width: c.size, height: c.size, borderRadius: '50%', background: '#FFF8EE', boxShadow: '0 0 6px rgba(255,255,255,0.6)' }} />
+  ));
+}
+
+/** Corona de pino que crece alrededor del durazno, se le prenden foquitos y aparece el moño. */
+function CoronaQueCrece({ quieto }) {
+  const hojas = 30, focos = 12;
+  return (
+    <svg viewBox="-100 -100 200 200" style={{ position: 'absolute', left: '50%', top: '50%', width: 'min(64vw, 250px)', height: 'auto', transform: 'translate(-50%, -50%)', overflow: 'visible' }} aria-hidden="true">
+      {Array.from({ length: hojas }, (_, i) => {
+        const g = (360 / hojas) * i;
+        return [0, 1].map(k => (
+          <g key={`${i}-${k}`} transform={`rotate(${g + k * 6})`}>
+            <motion.ellipse cx={k ? 10 : -6} cy={-70 + k * 4} rx="7" ry="17" fill={k ? '#6E8B74' : '#4F6B55'}
+              transform={`rotate(${k ? 38 : -34} ${k ? 10 : -6} ${-70 + k * 4})`}
+              style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }}
+              initial={quieto ? false : { scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.45 + i * 0.022 + k * 0.08, duration: 0.55, ease: [0.2, 1.3, 0.4, 1] }} />
+          </g>
+        ));
+      })}
+      {Array.from({ length: focos }, (_, i) => {
+        const a = (Math.PI * 2 * i) / focos - Math.PI / 2, x = Math.cos(a) * 74, y = Math.sin(a) * 74;
+        return (
+          <motion.circle key={`f${i}`} cx={x} cy={y} r="5.5" fill={['#FFD27A', '#FFF1C9', '#F2C9C2'][i % 3]}
+            style={{ filter: 'drop-shadow(0 0 7px rgba(255,214,120,1))' }}
+            initial={quieto ? false : { opacity: 0, scale: 0 }} animate={quieto ? { opacity: 1 } : { opacity: [0, 1, 0.5, 1], scale: 1 }}
+            transition={{ delay: 1.25 + i * 0.05, duration: 1.4, ease: 'easeOut' }} />
+        );
+      })}
+      <motion.g initial={quieto ? false : { scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+        transition={{ delay: 1.6, duration: 0.6, ease: [0.2, 1.5, 0.4, 1] }} style={{ transformBox: 'fill-box', transformOrigin: '50% 50%' }}>
+        <g transform="translate(0 78)">
+          <path d="M-4 4 -14 26M4 4 14 26" stroke="#8E2F3C" strokeWidth="6" strokeLinecap="round" />
+          <ellipse cx="-13" cy="0" rx="15" ry="9" fill="#8E2F3C" transform="rotate(-18 -13 0)" />
+          <ellipse cx="13" cy="0" rx="15" ry="9" fill="#8E2F3C" transform="rotate(18 13 0)" />
+          <ellipse cx="-12" cy="-1" rx="7" ry="4" fill="#A63A49" transform="rotate(-18 -12 -1)" />
+          <ellipse cx="12" cy="-1" rx="7" ry="4" fill="#A63A49" transform="rotate(18 12 -1)" />
+          <circle cx="0" cy="1" r="6" fill="#E0B45C" />
+        </g>
+      </motion.g>
+    </svg>
+  );
+}
+
+function saludoNavidad() {
+  const h = mexicoTodayStr();
+  if (h.endsWith('-12-24') || h.endsWith('-12-25')) return '¡Feliz Navidad!';
+  if (h.endsWith('-12-31')) return '¡Feliz fin de año!';
+  if (h.endsWith('-01-01')) return '¡Feliz año nuevo!';
+  if (h.endsWith('-01-06')) return 'Feliz Día de Reyes';
+  return 'Felices fiestas';
+}
+
 /* ── La escena (llena a su contenedor) ──────────────────────────────────── */
 export default function IntroTemporada({ temporada }) {
   const quieto = useReducedMotion();
   const halloween = temporada === 'halloween';
+  const navidad = temporada === 'navidad';
+  if (navidad && typeof document !== 'undefined' && !document.querySelector(`link[href="${ALLURA}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ALLURA; document.head.appendChild(l); }
   const esHoy31 = mexicoTodayStr().endsWith('-10-31');
   const aparece = (delay, y = 10) => quieto ? {} : {
     initial: { opacity: 0, y }, animate: { opacity: 1, y: 0 },
@@ -172,10 +240,19 @@ export default function IntroTemporada({ temporada }) {
   };
 
   return (
-    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: halloween
+    <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: navidad
+      ? 'radial-gradient(ellipse 90% 70% at 50% 46%, #3A2547 0%, #1E1A38 58%, #110E22 100%)'
+      : halloween
       ? 'radial-gradient(ellipse 90% 70% at 50% 46%, #3E2314 0%, #1F120B 58%, #0F0906 100%)'
       : 'radial-gradient(ellipse 90% 70% at 50% 46%, #3D1F33 0%, #1E1019 58%, #0F080D 100%)' }}>
-      {halloween ? (
+      {navidad ? (
+        <>
+          <motion.div aria-hidden="true" initial={quieto ? false : { opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.9, ease: [0.4, 0, 0.2, 1] }}
+            style={{ position: 'absolute', inset: 0, background: 'rgba(255,255,255,0.75)' }} />
+          <div aria-hidden="true" style={{ position: 'absolute', left: '-10%', right: '-10%', bottom: '-12vh', height: '30vh', borderRadius: '50%', background: 'radial-gradient(ellipse at 50% 30%, rgba(255,248,238,0.22), transparent 70%)' }} />
+          {!quieto && <Nevada />}
+        </>
+      ) : halloween ? (
         <>
           {/* Cae la noche: arranca claro como el splash de siempre y se oscurece */}
           <motion.div aria-hidden="true" initial={quieto ? false : { opacity: 1 }} animate={{ opacity: 0 }} transition={{ duration: 0.9, ease: [0.4, 0, 0.2, 1] }}
@@ -200,8 +277,8 @@ export default function IntroTemporada({ temporada }) {
       )}
 
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-        <div style={{ position: 'relative', width: '150px', height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: halloween ? '26px' : '58px' }}>
-          {halloween ? (
+        <div style={{ position: 'relative', width: '150px', height: '150px', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: navidad ? '64px' : halloween ? '26px' : '58px' }}>
+          {navidad ? <CoronaQueCrece quieto={quieto} /> : halloween ? (
             // Un halo cálido que respira detrás del durazno, como vela
             <motion.div
               initial={quieto ? false : { scale: 0.5, opacity: 0 }}
@@ -215,12 +292,12 @@ export default function IntroTemporada({ temporada }) {
           <motion.div
             initial={quieto ? false : { scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
             transition={{ delay: 1.15, duration: 0.8, ease: [0.2, 1.3, 0.4, 1] }}
-            style={halloween ? {
+            style={halloween || navidad ? {
               // Disco de vidrio cálido: brilla como farol sobre la noche.
               position: 'relative', width: '112px', height: '112px', borderRadius: '50%',
               background: 'radial-gradient(circle at 35% 30%, rgba(255,248,240,0.95), rgba(255,236,222,0.82))',
               border: '1px solid rgba(255,255,255,0.55)',
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.9), 0 0 0 8px rgba(255,212,186,0.08), 0 0 40px rgba(255,145,77,0.35), 0 20px 50px rgba(0,0,0,0.55)',
+              boxShadow: navidad ? 'inset 0 1px 0 rgba(255,255,255,0.9), 0 0 0 3px rgba(224,180,92,0.7), 0 0 40px rgba(255,214,120,0.35), 0 20px 50px rgba(0,0,0,0.55)' : 'inset 0 1px 0 rgba(255,255,255,0.9), 0 0 0 8px rgba(255,212,186,0.08), 0 0 40px rgba(255,145,77,0.35), 0 20px 50px rgba(0,0,0,0.55)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
             } : {
               position: 'relative', width: '108px', height: '108px', borderRadius: '50%', background: '#FFF8F2',
@@ -236,8 +313,10 @@ export default function IntroTemporada({ temporada }) {
           {ESTUDIO.nombreMayusculas}
         </motion.div>
         <motion.div {...aparece(halloween ? 1.85 : 1.8, 6)}
-          style={{ marginTop: '10px', fontFamily: "'Caveat', cursive", fontSize: '2.3rem', lineHeight: 1, color: halloween ? '#FFB98C' : '#FFB800', textShadow: halloween ? '0 0 18px rgba(255,140,60,0.55)' : 'none' }}>
-          {halloween ? (esHoy31 ? '¡Feliz Halloween!' : 'Feliz Halloween') : 'Día de Muertos'}
+          style={navidad
+            ? { marginTop: '8px', fontFamily: "'Allura', 'Caveat', cursive", fontSize: '2.9rem', lineHeight: 1, color: '#F3D28A', textShadow: '0 0 18px rgba(224,180,92,0.55)' }
+            : { marginTop: '10px', fontFamily: "'Caveat', cursive", fontSize: '2.3rem', lineHeight: 1, color: halloween ? '#FFB98C' : '#FFB800', textShadow: halloween ? '0 0 18px rgba(255,140,60,0.55)' : 'none' }}>
+          {navidad ? saludoNavidad() : halloween ? (esHoy31 ? '¡Feliz Halloween!' : 'Feliz Halloween') : 'Día de Muertos'}
         </motion.div>
       </div>
     </div>

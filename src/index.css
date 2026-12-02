@@ -1821,6 +1821,9 @@ h1, h2, h3, h4, h5 {
 /* ===== TEMPORADAS (Halloween / Día de Muertos) — ver src/lib/temporada.js ===== */
 .tm-capa { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
 .tm-petalo { position: absolute; top: -8%; animation: tmCae 8s linear infinite; }
+.tm-copo { position: absolute; top: -8%; animation: tmCae 10s linear infinite; opacity: .9; }
+.tm-foco { animation: tmFoco 1.8s ease-in-out infinite; }
+@keyframes tmFoco { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 @keyframes tmCae {
   0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
   10%  { opacity: 0.95; }
@@ -1829,6 +1832,8 @@ h1, h2, h3, h4, h5 {
 }
 @media (prefers-reduced-motion: reduce) {
   .tm-petalo { animation: none; }
+  .tm-copo, .tm-foco { animation: none; }
+  .tm-copo { top: 30%; }
   .tm-petalo { top: 30%; }
 }
 
@@ -1850,6 +1855,16 @@ html[data-temporada='halloween'] .nav-qr-button::before {
   background: linear-gradient(180deg, #7C8F45, #5B6B2E);
   transform: translateX(-50%) rotate(12deg);
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85);
+}
+html[data-temporada='navidad'] .nav-qr-button { position: relative; box-shadow: 0 0 0 2px rgba(224, 180, 92, .75), 0 6px 16px rgba(142, 47, 60, .35); }
+html[data-temporada='navidad'] .nav-qr-button::after {
+  content: '';
+  position: absolute;
+  top: -10px; left: 50%;
+  width: 30px; height: 16px;
+  transform: translateX(-50%);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 16'%3E%3Cellipse cx='9' cy='7' rx='7.5' ry='4.6' fill='%238E2F3C' transform='rotate(-16 9 7)'/%3E%3Cellipse cx='21' cy='7' rx='7.5' ry='4.6' fill='%238E2F3C' transform='rotate(16 21 7)'/%3E%3Cellipse cx='9.5' cy='6.6' rx='3.6' ry='2' fill='%23A63A49' transform='rotate(-16 9.5 6.6)'/%3E%3Cellipse cx='20.5' cy='6.6' rx='3.6' ry='2' fill='%23A63A49' transform='rotate(16 20.5 6.6)'/%3E%3Ccircle cx='15' cy='8' r='3.2' fill='%23E0B45C'/%3E%3C/svg%3E") no-repeat center / contain;
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,.25));
 }
 html[data-temporada='muertos'] .nav-qr-button { position: relative; }
 html[data-temporada='muertos'] .nav-qr-button::after {
@@ -2369,3 +2384,35 @@ button.lg-item { background: none; border: none; padding: 0; cursor: pointer; fo
   /* WhatsApp alineado con los botones de la portada: misma altura y mismo margen a la orilla. */
   .wa-flotante { right: 28px !important; bottom: var(--wa-abajo, 34px) !important; }
 }
+
+/* ── Regalo 3D para volver a ver la temporada (InvitacionTemporada.jsx) ── */
+.rg{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 112px);z-index:1900;min-width:86px;border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;-webkit-tap-highlight-color:transparent}
+.rg.rg-admin{bottom:28px;right:28px}
+.rg-halo{position:absolute;top:2px;left:50%;width:84px;height:84px;margin-left:-42px;border-radius:50%;background:radial-gradient(circle,rgba(224,180,92,.45),rgba(224,180,92,0) 65%);animation:rgRespira 2.6s ease-in-out infinite}
+.rg-escena{width:86px;height:80px;perspective:420px;display:flex;align-items:flex-end;justify-content:center;animation:rgFlota 2.8s ease-in-out infinite}
+.rg-caja{--s:46px;position:relative;width:var(--s);height:var(--s);transform-style:preserve-3d;transform:rotateX(-22deg) rotateY(-28deg);animation:rgGira 9s linear infinite}
+.rg-c,.rg-p{position:absolute;display:block;backface-visibility:hidden}
+.rg-c{width:var(--s);height:var(--s);background:linear-gradient(90deg,#8E2F3C 0 40%,#E0B45C 40% 60%,#8E2F3C 60%),#8E2F3C;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),inset 0 -10px 16px rgba(0,0,0,.18)}
+.rg-c.f{transform:translateZ(calc(var(--s)/2))}.rg-c.b{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
+.rg-c.l{transform:rotateY(-90deg) translateZ(calc(var(--s)/2));filter:brightness(.82)}.rg-c.r{transform:rotateY(90deg) translateZ(calc(var(--s)/2));filter:brightness(.82)}
+.rg-c.t{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}.rg-c.d{transform:rotateX(-90deg) translateZ(calc(var(--s)/2));filter:brightness(.6)}
+.rg-tapa{--w:52px;--h:13px;position:absolute;left:calc((var(--s) - var(--w))/2);top:calc(var(--h) * -1 + 2px);width:var(--w);height:var(--h);transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,1.6,.4,1)}
+.rg-p{background:linear-gradient(90deg,#A63A49 0 41%,#E0B45C 41% 59%,#A63A49 59%)}
+.rg-p.f,.rg-p.b,.rg-p.l,.rg-p.r{width:var(--w);height:var(--h)}
+.rg-p.f{transform:translateZ(calc(var(--w)/2))}.rg-p.b{transform:rotateY(180deg) translateZ(calc(var(--w)/2))}
+.rg-p.l{transform:rotateY(-90deg) translateZ(calc(var(--w)/2));filter:brightness(.85)}.rg-p.r{transform:rotateY(90deg) translateZ(calc(var(--w)/2));filter:brightness(.85)}
+.rg-p.t{width:var(--w);height:var(--w);top:calc((var(--w) - var(--h))/-2);transform:rotateX(90deg) translateZ(calc(var(--h)/2));background:linear-gradient(90deg,transparent 41%,#E0B45C 41% 59%,transparent 59%),linear-gradient(0deg,#A63A49 0 41%,#E0B45C 41% 59%,#A63A49 59%)}
+.rg-lazo{position:absolute;left:50%;top:calc(var(--h) * -1 - 4px);width:0;height:0;transform-style:preserve-3d}
+.rg-lazo i{position:absolute;left:-15px;top:-6px;width:30px;height:16px;border-radius:50%;border:5px solid #E0B45C;box-shadow:0 0 6px rgba(255,214,120,.6)}
+.rg-lazo i:last-child{transform:rotateY(90deg)}
+.rg-chispas i{position:absolute;width:6px;height:6px;background:#FFE6B0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:rgChispa 2.4s ease-in-out infinite}
+.rg-chispas i:nth-child(1){top:6px;left:10px}.rg-chispas i:nth-child(2){top:16px;right:8px;animation-delay:.6s}.rg-chispas i:nth-child(3){top:50px;left:4px;animation-delay:1.2s;width:5px;height:5px}.rg-chispas i:nth-child(4){top:42px;right:2px;animation-delay:1.8s}
+.rg-et{position:relative;font:500 10px 'Jost',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#FBF5EE;background:#8E2F3C;border:1px solid rgba(224,180,92,.7);border-radius:999px;padding:5px 10px;white-space:nowrap;box-shadow:0 6px 14px -6px rgba(110,34,48,.6)}
+.rg.abre .rg-tapa{transform:translateY(-30px) rotateZ(-22deg) rotateX(10deg)}
+.rg.abre .rg-halo{animation:none;transform:scale(1.8);opacity:0;transition:transform .7s,opacity .7s}
+.rg.abre .rg-caja{animation-play-state:paused}
+@keyframes rgGira{from{transform:rotateX(-22deg) rotateY(-28deg)}to{transform:rotateX(-22deg) rotateY(332deg)}}
+@keyframes rgFlota{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes rgRespira{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes rgChispa{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.rg-caja,.rg-escena,.rg-halo,.rg-chispas i{animation:none}}

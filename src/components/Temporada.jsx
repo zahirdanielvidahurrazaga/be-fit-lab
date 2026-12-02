@@ -104,6 +104,74 @@ export function PapelPicado({ style }) {
   );
 }
 
+
+/* ── Navidad (paleta del recap: vino, oro, pino y la salvia del logo) ─────── */
+const VINO = '#8E2F3C', ORO = '#E0B45C', PINO = '#4F6B55', SALVIA = '#889279';
+
+/** Esfera de árbol con su tapita dorada. */
+export function Esfera({ size = 16, color = VINO, style }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} style={style} aria-hidden="true">
+      <path d="M12 1.5v3" stroke={ORO} strokeWidth="1.2" strokeLinecap="round" />
+      <rect x="9.6" y="4.2" width="4.8" height="3" rx="0.8" fill={ORO} />
+      <circle cx="12" cy="14.4" r="7.8" fill={color} />
+      <path d="M5 13.2c2.4 1.4 11.6 1.4 14 0" stroke={ORO} strokeWidth="0.9" fill="none" opacity="0.9" />
+      <circle cx="9" cy="11.2" r="1.7" fill="#fff" opacity="0.45" />
+    </svg>
+  );
+}
+
+/** Estrella de Belén (24 y 25). */
+export function EstrellaNavidad({ size = 16, style }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} style={style} aria-hidden="true">
+      <path d="M12 1.5c.5 4.6 1.6 7.9 9 10.5-7.4 2.6-8.5 5.9-9 10.5-.5-4.6-1.6-7.9-9-10.5 7.4-2.6 8.5-5.9 9-10.5Z" fill={ORO} />
+      <circle cx="12" cy="12" r="1.6" fill="#FFF4DC" />
+    </svg>
+  );
+}
+
+/** Copo de nieve fino. */
+export function Copo({ size = 12, color = '#fff', style }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} style={style} aria-hidden="true">
+      <g stroke={color} strokeWidth="1.6" strokeLinecap="round" fill="none">
+        {[0, 60, 120].map(g => (
+          <g key={g} transform={`rotate(${g} 12 12)`}>
+            <path d="M12 2v20" /><path d="M12 5.5 9.5 3.5M12 5.5l2.5-2M12 18.5l-2.5 2M12 18.5l2.5 2" />
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+/** Guirnalda de pino con foquitos que titilan, colgada del borde de arriba de una tarjeta. */
+export function Guirnalda({ claro = false }) {
+  const n = 13, focos = Array.from({ length: n }, (_, i) => {
+    const t = (i + 0.5) / n, x = t * 210, y = 2.2 + Math.sin(t * Math.PI) * 5.4;
+    return { x, y, c: [ORO, '#FFF1C9', '#F2C9C2'][i % 3], d: (i % 4) * 0.45 };
+  });
+  return (
+    <svg viewBox="0 0 210 16" preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '30px' }} aria-hidden="true">
+      <path d="M0 1 Q105 13 210 1" stroke={claro ? SALVIA : PINO} strokeWidth="3.6" fill="none" strokeLinecap="round" />
+      <path d="M0 1 Q105 13 210 1" stroke={claro ? '#A7B38F' : '#6E8B74'} strokeWidth="1.2" strokeDasharray="1.4 2.2" fill="none" />
+      {focos.map((f, i) => <circle key={i} className="tm-foco" cx={f.x} cy={f.y + 1.6} r="1.5" fill={f.c} style={{ animationDelay: `${f.d}s` }} />)}
+      <g transform="translate(6 0)"><Lazo /></g><g transform="translate(196 0)"><Lazo /></g>
+    </svg>
+  );
+}
+function Lazo() {
+  return (
+    <g>
+      <ellipse cx="-3" cy="3" rx="3.4" ry="2" fill={VINO} transform="rotate(-18 -3 3)" />
+      <ellipse cx="3" cy="3" rx="3.4" ry="2" fill={VINO} transform="rotate(18 3 3)" />
+      <path d="M-1 4 -2.6 9M1 4 2.6 9" stroke={VINO} strokeWidth="1.3" strokeLinecap="round" />
+      <circle cx="0" cy="3.4" r="1.2" fill="#A63A49" />
+    </g>
+  );
+}
+
 /* ── Capas ────────────────────────────────────────────────────────────── */
 
 /**
@@ -131,6 +199,12 @@ export function DecorTemporada({ temporada, cuantos = 3, oscuro = true }) {
         />
       )}
       {temporada === 'muertos' && oscuro && <PapelPicado />}
+      {temporada === 'navidad' && <Guirnalda claro={!oscuro} />}
+      {temporada === 'navidad' && items.concat(items.map(it => ({ ...it, left: (it.left + 37) % 92, delay: it.delay - 5 }))).map((it, i) => (
+        <span key={`c${i}`} className="tm-copo" style={{ left: `${it.left}%`, animationDuration: `${it.dur + 2}s`, animationDelay: `${it.delay}s` }}>
+          <Copo size={7 + (i % 3) * 3} color={oscuro ? 'rgba(255,255,255,0.9)' : 'rgba(137,146,121,0.55)'} />
+        </span>
+      ))}
       {temporada === 'muertos' && items.concat(items.map(it => ({ ...it, left: (it.left + 41) % 92, delay: it.delay - 4 }))).map((it, i) => (
         <span key={i} className="tm-petalo" style={{ left: `${it.left}%`, animationDuration: `${it.dur - 1}s`, animationDelay: `${it.delay}s` }}>
           <Petalo color={CEMPASUCHIL[i % 3]} size={9 + (i % 3) * 3} />
@@ -144,6 +218,7 @@ export function DecorTemporada({ temporada, cuantos = 3, oscuro = true }) {
 export function IconoTemporada({ temporada, size = 16, style }) {
   if (temporada === 'halloween') return <Calabaza size={size} style={style} />;
   if (temporada === 'muertos') return <Cempasuchil size={size} style={style} />;
+  if (temporada === 'navidad') return <Esfera size={size} style={style} />;
   return null;
 }
 
@@ -163,6 +238,7 @@ export function FiestaTemporada({ temporada }) {
 
   const pieza = (p, i) => {
     if (temporada === 'muertos') return <Petalo color={CEMPASUCHIL[p.tipo]} size={12} />;
+    if (temporada === 'navidad') return p.tipo === 0 ? <Copo size={16} /> : p.tipo === 1 ? <EstrellaNavidad size={18} /> : <Esfera size={18} color={[VINO, SALVIA, ORO][i % 3]} />;
     if (p.tipo === 2) return <Calabaza size={20} />;
     return <Dulce color={['#E07A9C', '#8B5CF6', NARANJA][i % 3]} />;
   };

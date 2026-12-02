@@ -51,3 +51,6 @@ Fotos/
 # Respaldos de base de datos (script scripts/backup_supabase.sh)
 backups/
 scripts/.backup.env
+
+# Recap: datos reales de una clienta para la vista previa local (no van a git)
+src/recap/demo-*.json

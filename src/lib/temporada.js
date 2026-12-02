@@ -16,6 +16,8 @@ import { mexicoTodayStr } from './dates';
 export const TEMPORADAS = {
   halloween: { desde: [10, 25], hasta: [10, 31] },
   muertos: { desde: [11, 1], hasta: [11, 2] },
+  // Cruza de año: del 1 de diciembre al 6 de enero (Reyes).
+  navidad: { desde: [12, 1], hasta: [1, 6] },
 };
 
 const clave = (m, d) => m * 100 + d;
@@ -26,7 +28,8 @@ export function enTemporada(dateStr, id) {
   if (!t || !dateStr) return false;
   const [, m, d] = dateStr.split('-').map(Number);
   const k = clave(m, d);
-  return k >= clave(...t.desde) && k <= clave(...t.hasta);
+  const a = clave(...t.desde), b = clave(...t.hasta);
+  return a <= b ? k >= a && k <= b : k >= a || k <= b; // temporada que cruza el año nuevo
 }
 
 /** Temporada que toca hoy (o null). Se mide con la fecha de México, no con el
@@ -42,16 +45,16 @@ function forzada() {
     // También por la dirección: ?temporada=halloween|muertos|off (se recuerda;
     // más fácil que escribir en la consola, que se olvida recargar).
     const enUrl = new URLSearchParams(window.location.search).get('temporada');
-    if (enUrl === 'halloween' || enUrl === 'muertos' || enUrl === 'off') localStorage.setItem('befit_temporada', enUrl);
+    if (['halloween', 'muertos', 'navidad', 'off'].includes(enUrl)) localStorage.setItem('befit_temporada', enUrl);
     if (enUrl === 'auto') localStorage.removeItem('befit_temporada');
     const v = localStorage.getItem('befit_temporada');
-    return v === 'halloween' || v === 'muertos' || v === 'off' ? v : null;
+    return ['halloween', 'muertos', 'navidad', 'off'].includes(v) ? v : null;
   } catch { return null; }
 }
 
 // Un solo viaje a la base por sesión, compartido por todas las pantallas.
 let interruptor = null;
-function leerInterruptor() {
+export function leerInterruptor() {
   if (!interruptor) {
     interruptor = supabase.from('app_config').select('temporadas').eq('id', 1).single()
       .then(({ data, error }) => (error || !data ? true : data.temporadas !== false))
@@ -60,7 +63,7 @@ function leerInterruptor() {
   return interruptor;
 }
 
-/** Temporada activa ahora: 'halloween' | 'muertos' | null. */
+/** Temporada activa ahora: 'halloween' | 'muertos' | 'navidad' | null. */
 export function useTemporada() {
   const f = forzada();
   const porFecha = f === 'off' ? null : (f || temporadaPorFecha());

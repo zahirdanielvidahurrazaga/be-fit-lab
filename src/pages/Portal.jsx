@@ -338,8 +338,12 @@ function Portal() {
     };
   })();
   const greeting = new Date().getHours() < 12 ? 'Buenos días' : new Date().getHours() < 18 ? 'Buenas tardes' : 'Buenas noches';
-  const saludo = temporada === 'halloween' && mexicoTodayStr().endsWith('-10-31') ? '¡Feliz Halloween!'
-    : temporada === 'muertos' ? 'Día de Muertos' : greeting;
+  const hoyMx = mexicoTodayStr();
+  const saludoNavidad = hoyMx.endsWith('-12-24') || hoyMx.endsWith('-12-25') ? '¡Feliz Navidad!'
+    : hoyMx.endsWith('-12-31') ? '¡Feliz fin de año!' : hoyMx.endsWith('-01-01') ? '¡Feliz año nuevo!'
+    : hoyMx.endsWith('-01-06') ? '¡Feliz Día de Reyes!' : greeting;
+  const saludo = temporada === 'halloween' && hoyMx.endsWith('-10-31') ? '¡Feliz Halloween!'
+    : temporada === 'muertos' ? 'Día de Muertos' : temporada === 'navidad' ? saludoNavidad : greeting;
 
   // Estado de la membresía en una sola línea, sin contradicciones: antes decía
   // "Suscripción Activa" aunque tuviera 0 clases o ya hubiera vencido.

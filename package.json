@@ -41,6 +41,7 @@
     "react-router-dom": "^7.14.2",
     "recharts": "^3.8.1",
     "stripe-pwa-elements": "^3.2.0",
+    "three": "0.170.0",
     "upath": "^3.0.7"
   },
   "devDependencies": {

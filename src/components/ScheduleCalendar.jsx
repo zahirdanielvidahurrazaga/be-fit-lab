@@ -5,7 +5,7 @@ import { resolveCatColor, categoryLabel } from '../lib/categories';
 import { classDateTime, parseTimeStr } from '../hooks/useLocalNotifications';
 import { toLocalDateStr } from '../lib/dates';
 import { useTemporada, enTemporada } from '../lib/temporada';
-import { DecorTemporada, Calabaza, Cempasuchil } from './Temporada';
+import { DecorTemporada, Calabaza, Cempasuchil, EstrellaNavidad, Esfera } from './Temporada';
 
 // ── Helpers de color: derivan el humo/pill/tarjeta del color elegido para la clase especial ──
 const _hexRgb = (hex) => {
@@ -63,6 +63,8 @@ export function ScheduleCalendar({ globalClasses, coaches, badgeConfigs, myReser
     if (!temporada) return null;
     if (dateStr.endsWith('-10-31')) return <Calabaza size={13} />;
     if (enTemporada(dateStr, 'muertos')) return <Cempasuchil size={13} />;
+    if (dateStr.endsWith('-12-24') || dateStr.endsWith('-12-25')) return <EstrellaNavidad size={13} />;
+    if (dateStr.endsWith('-12-31') || dateStr.endsWith('-01-01')) return <Esfera size={13} color="#E0B45C" />;
     return null;
   };
 
