@@ -1,11 +1,12 @@
 // La Casa Be Fit: casita de caricatura sobre una isla nevada flotante.
 import * as THREE from 'three';
-import { C, T, G, toon, canvas, sparkleTex, dotTex, fitText, SERIF } from './toon.js';
+import { C, T, G, toon, canvas, sparkleTex, dotTex, fitText, SERIF, oroCanvas } from './toon.js';
 import { buildRoom, buildFoyer, ROOM } from './rooms.js';
 
 const CW = 1.2, PADX = 0.5, PADB = 0.32, PADT = 0.45, WALL = 0.14, DH = 2.2, WIN_W = 0.74, WIN_H = 0.9;
-const SHUT = [C.wine, C.mintD, C.butter, C.pinkD, C.pine, C.peach];
-const SHUT_HEX = ['#8E2F3C', '#889279', '#EBD9B4', '#E2AAA1', '#4F6B55', '#EFA58C'];
+// puertitas marfil y champaña con filo dorado; solo la 4 y la 10 en rojo (el "uno que otro detalle rojo")
+const SHUT = [C.white, C.butter, C.white, C.wine, C.butter, C.white];
+const SHUT_HEX = ['#FFFDF9', '#F4EAD2', '#FFFDF9', '#A3192D', '#F4EAD2', '#FFFDF9'];
 
 function arch(cx, by, w, h, P = new THREE.Shape()) {
   P.moveTo(cx - w / 2, by); P.lineTo(cx + w / 2, by); P.lineTo(cx + w / 2, by + h - w / 2);
@@ -16,15 +17,16 @@ const stripeTex = (a, b, rep = 4) => { const t = canvas(128, 128, (x, w, h) => {
 function shutterTex(n, bg) {
   return canvas(256, 312, (x, w, h) => {
     x.fillStyle = bg; x.fillRect(0, 0, w, h);
-    // tablero con filo dorado, como puerta de calendario de adviento
-    x.strokeStyle = '#E0B45C'; x.lineWidth = 5; x.strokeRect(14, 14, w - 28, h - 28);
-    x.strokeStyle = 'rgba(251,243,234,.55)'; x.lineWidth = 2; x.strokeRect(26, 26, w - 52, h - 52);
-    x.fillStyle = '#FBF3EA'; x.beginPath(); x.arc(w / 2, h * 0.54, 66, 0, 7); x.fill();
-    x.strokeStyle = '#E0B45C'; x.lineWidth = 4; x.stroke();
-    fitText(x, String(n), w / 2, h * 0.54 + 31, 100, { size: 88, weight: 500, family: '"Jost", system-ui, sans-serif', color: '#4A2C34' });
-    // ramita con moño arriba
-    x.fillStyle = '#E0B45C'; [[-1], [1]].forEach(([d]) => { x.beginPath(); x.ellipse(w / 2 + d * 12, 58, 13, 7, d * 0.5, 0, 7); x.fill(); });
-    x.beginPath(); x.arc(w / 2, 58, 5, 0, 7); x.fill();
+    // tablero con filo de oro, como puerta de calendario de adviento
+    const oro = oroCanvas(x, 0, 0, w, h);
+    x.strokeStyle = oro; x.lineWidth = 6; x.strokeRect(14, 14, w - 28, h - 28);
+    x.strokeStyle = bg === '#A3192D' ? 'rgba(255,240,210,.4)' : 'rgba(176,138,64,.35)'; x.lineWidth = 2; x.strokeRect(26, 26, w - 52, h - 52);
+    x.fillStyle = '#FFFDF9'; x.beginPath(); x.arc(w / 2, h * 0.54, 66, 0, 7); x.fill();
+    x.strokeStyle = oro; x.lineWidth = 5; x.stroke();
+    fitText(x, String(n), w / 2, h * 0.54 + 30, 96, { size: 84, weight: 600, family: '"Cinzel", Georgia, serif', color: oroCanvas(x, w / 2 - 50, h * 0.54 - 40, w / 2 + 50, h * 0.54 + 40) });
+    // ramita dorada con una bolita roja arriba
+    x.fillStyle = oro; [[-1], [1]].forEach(([d]) => { x.beginPath(); x.ellipse(w / 2 + d * 12, 58, 13, 7, d * 0.5, 0, 7); x.fill(); });
+    x.fillStyle = bg === '#A3192D' ? '#FFFDF9' : '#A3192D'; x.beginPath(); x.arc(w / 2, 58, 6, 0, 7); x.fill();
   });
 }
 
@@ -32,7 +34,7 @@ function tree(s, col = C.mintD) {
   const g = new THREE.Group();
   g.add(T(G.cyl(0.08, 0.1, 0.3, 12), C.woodD, { at: [0, 0.15, 0] }));
   const tiers = [[0.75, 0.9, 0.7], [0.6, 0.8, 1.15], [0.43, 0.65, 1.55]];
-  const orn = [C.wine, C.gold, C.pinkD, C.gold, C.white];
+  const orn = [C.wine, C.gold, C.white, C.gold, C.gold];
   tiers.forEach(([r, h, y], i) => {
     g.add(T(G.cone(r, h, 22), i % 2 ? C.mintD : col, { at: [0, y, 0], outline: 0.025 }));
     g.add(T(G.cone(r * 0.55, h * 0.35, 22), C.white, { at: [0, y + h * 0.33, 0], outline: 0.015 }));
@@ -51,21 +53,21 @@ function snowman() {
   g.add(T(G.sph(0.19, 28, 22), C.white, { at: [0, 1.1, 0] }));
   g.add(T(G.cone(0.035, 0.18, 14), C.orange, { at: [0, 1.1, 0.25], rot: [Math.PI / 2, 0, 0] }));
   [-1, 1].forEach(s => g.add(T(G.sph(0.028, 12, 10), C.ink, { at: [s * 0.07, 1.16, 0.17], outline: 0 })));
-  [-1, 1].forEach(s => g.add(T(G.sph(0.03, 12, 10), C.rose, { at: [s * 0.12, 1.08, 0.15], scale: [1, 0.6, 0.4], outline: 0 })));
+  [-1, 1].forEach(s => g.add(T(G.sph(0.03, 12, 10), 0xeea39a, { at: [s * 0.12, 1.08, 0.15], scale: [1, 0.6, 0.4], outline: 0 })));
   g.add(T(G.tor(0.045, 0.012, 8, 16, Math.PI), C.ink, { at: [0, 1.05, 0.18], rot: [0, 0, Math.PI], outline: 0 }));
   g.add(T(G.tor(0.2, 0.06, 12, 28), C.wine, { at: [0, 0.94, 0], rot: [Math.PI / 2, 0, 0] }));
   g.add(T(G.rbox(0.1, 0.28, 0.04, 0.02), C.wine, { at: [0.12, 0.8, 0.18], rot: [0.2, 0, 0.2] }));
   g.add(T(G.cyl(0.18, 0.18, 0.04), C.night, { at: [0, 1.27, 0] }));
   g.add(T(G.cyl(0.12, 0.12, 0.2), C.night, { at: [0, 1.38, 0] })); g.add(T(G.cyl(0.125, 0.125, 0.05), C.wine, { at: [0, 1.31, 0] }));
-  [0.55, 0.75, 0.32].forEach(y => g.add(T(G.sph(0.03, 10, 8), C.rose, { at: [0, y, y > 0.6 ? 0.24 : 0.33], outline: 0 })));
+  [0.55, 0.75, 0.32].forEach(y => g.add(T(G.sph(0.03, 10, 8), C.night, { at: [0, y, y > 0.6 ? 0.24 : 0.33], outline: 0 })));
   [-1, 1].forEach(s => g.add(T(G.cyl(0.015, 0.015, 0.45, 6), C.woodD, { at: [s * 0.38, 0.85, 0], rot: [0, 0, s * 1.0], outline: 0.008 })));
   return g;
 }
 
 function candyCane(h = 0.7) {
-  const g = new THREE.Group(); const tex = stripeTex('#FBF3EA', '#8E2F3C', 3);
+  const g = new THREE.Group(); const tex = stripeTex('#FFFDF9', '#A3192D', 3);
   g.add(T(G.cyl(0.045, 0.045, h, 16), C.white, { at: [0, h / 2, 0], mat: { map: tex } }));
-  g.add(T(G.tor(0.11, 0.045, 12, 20, Math.PI), C.white, { at: [0.11, h, 0], mat: { map: stripeTex('#FBF3EA', '#8E2F3C', 1) } }));
+  g.add(T(G.tor(0.11, 0.045, 12, 20, Math.PI), C.white, { at: [0.11, h, 0], mat: { map: stripeTex('#FFFDF9', '#A3192D', 1) } }));
   return g;
 }
 
@@ -82,7 +84,7 @@ function lamp() {
   g.add(T(G.rbox(0.22, 0.26, 0.22, 0.04), C.night, { at: [0, 1.42, 0] }));
   const b = new THREE.Mesh(G.sph(0.09, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe2a8 })); b.position.set(0, 1.42, 0); g.add(b);
   g.add(T(G.cone(0.18, 0.14, 4), C.night, { at: [0, 1.62, 0], rot: [0, Math.PI / 4, 0] }));
-  g.add(T(G.tor(0.1, 0.03, 8, 20), C.pine, { at: [0, 1.05, 0.05] }));
+  g.add(T(G.tor(0.1, 0.03, 8, 20), C.gold, { at: [0, 1.05, 0.05] }));
   g.add(T(G.tor(0.035, 0.014), C.wine, { at: [0.05, 0.95, 0.12], rot: [0, 0, 0.6] }));
   const pl = new THREE.PointLight(0xffc98a, 2.2, 4.5, 2); pl.position.set(0, 1.42, 0.2); g.add(pl);
   return g;
@@ -98,14 +100,14 @@ export function buildWorld(scene, data) {
 
   // --- suelo nevado (ya no flota): un campo amplio que se pierde en la niebla
   const isl = new THREE.Group(); world.add(isl);
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 64), toon(0xf4eef4)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; isl.add(ground);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(90, 64), toon(0xeef2f7)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; isl.add(ground);
   // lomitas de nieve y bosque lejano
-  for (let i = 0; i < 14; i++) { const a = -Math.PI * 0.95 + i / 13 * Math.PI * 0.9, r = 20 + (i % 3) * 5; isl.add(T(G.sph(4 + (i % 4), 24, 16), 0xece6f0, { at: [Math.cos(a) * r, -1.6, Math.sin(a) * r], scale: [1.6, 0.55, 1.2], outline: 0, shadow: false })); }
+  for (let i = 0; i < 14; i++) { const a = -Math.PI * 0.95 + i / 13 * Math.PI * 0.9, r = 20 + (i % 3) * 5; isl.add(T(G.sph(4 + (i % 4), 24, 16), 0xe4e9f0, { at: [Math.cos(a) * r, -1.6, Math.sin(a) * r], scale: [1.6, 0.55, 1.2], outline: 0, shadow: false })); }
   for (let i = 0; i < 70; i++) { const a = -Math.PI * 0.98 + Math.random() * Math.PI * 0.96, r = 17 + Math.random() * 20, sc = 1.1 + Math.random() * 1.6;
-    const t = new THREE.Group(); t.add(new THREE.Mesh(G.cone(0.9, 2.6, 10), toon(C.pineD))); t.children[0].position.y = 1.3; const cap = new THREE.Mesh(G.cone(0.3, 0.55, 10), toon(0xe9e3ee)); cap.position.y = 2.38; t.add(cap);
+    const t = new THREE.Group(); t.add(new THREE.Mesh(G.cone(0.9, 2.6, 10), toon(C.pineD))); t.children[0].position.y = 1.3; const cap = new THREE.Mesh(G.cone(0.3, 0.55, 10), toon(0xeef2f7)); cap.position.y = 2.38; t.add(cap);
     t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); t.scale.setScalar(sc); isl.add(t); }
   // camino de piedras
-  for (let i = 0; i < 5; i++) isl.add(T(G.cyl(0.24 - i * 0.01, 0.24, 0.05, 20), i % 2 ? C.pinkD : C.mint, { at: [doorX + Math.sin(i) * 0.15, 0.025, 0.75 + i * 0.6], outline: 0.012 }));
+  for (let i = 0; i < 5; i++) isl.add(T(G.cyl(0.24 - i * 0.01, 0.24, 0.05, 20), i % 2 ? C.lilacD : C.cream, { at: [doorX + Math.sin(i) * 0.15, 0.025, 0.75 + i * 0.6], outline: 0.012 }));
 
   // --- fachada con huecos arqueados
   const cells = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { if (r === rows - 1 && c === doorC) continue; cells.push({ c, r, cx: cellX(c), cy: cellY(r) + 0.03 }); }
@@ -120,9 +122,9 @@ export function buildWorld(scene, data) {
   // pisos: molduras festoneadas
   for (let r = 1; r < rows; r++) { const y = PADB + r * CW - 0.02; house.add(T(G.rbox(W + 0.06, 0.07, 0.12, 0.03), C.white, { at: [0, y, 0.09], outline: 0.012 }));
     for (let i = 0; i < 15; i++) house.add(T(G.sph(0.06, 12, 8), C.white, { at: [-W / 2 + 0.16 + i * (W - 0.32) / 14, y - 0.04, 0.1], scale: [1, 0.8, 0.5], outline: 0.01 })); }
-  house.add(T(G.rbox(W + 0.14, 0.18, 0.24, 0.05), C.pine, { at: [0, 0.09, 0.06], outline: 0.02 }));
-  // columnas de bastón de caramelo
-  [-1, 1].forEach(s => house.add(T(G.cyl(0.11, 0.11, H, 20), C.white, { at: [s * (W / 2 + 0.02), H / 2, 0.1], mat: { map: stripeTex('#FBF3EA', '#8E2F3C', 8) }, outline: 0.02 })));
+  house.add(T(G.rbox(W + 0.14, 0.18, 0.24, 0.05), C.lilacD, { at: [0, 0.09, 0.06], outline: 0.02 }));
+  // columnas de oro (antes bastón de caramelo)
+  [-1, 1].forEach(s => house.add(T(G.cyl(0.11, 0.11, H, 24), C.gold, { at: [s * (W / 2 + 0.02), H / 2, 0.1], outline: 0.02 })));
 
   // --- techo
   const ov = 0.35, L = Math.hypot(W / 2 + ov, roofH), ang = Math.atan2(roofH, W / 2 + ov);
@@ -130,7 +132,7 @@ export function buildWorld(scene, data) {
   const gg = new THREE.ExtrudeGeometry(gable, { depth: DH, bevelEnabled: false }); gg.translate(0, H, -DH + WALL / 2);
   house.add(T(gg, C.pink, { outline: 0.03 }));
   [-1, 1].forEach(s => {
-    const slab = T(G.rbox(L + 0.2, 0.2, DH + 0.7, 0.07), C.pine, { outline: 0.03 });
+    const slab = T(G.rbox(L + 0.2, 0.2, DH + 0.7, 0.07), C.gold, { outline: 0.03 });
     slab.position.set(s * (W / 2 + ov) / 2 - s * Math.sin(ang) * 0.1, H + roofH / 2 + Math.cos(ang) * 0.1, -DH / 2 + 0.25); slab.rotation.z = -s * ang; house.add(slab);
     const snowS = T(G.rbox(L + 0.1, 0.14, DH + 0.72, 0.07), C.white, { outline: 0.03 });
     snowS.position.set(s * (W / 2 + ov) / 2 - s * Math.sin(ang) * 0.24, H + roofH / 2 + Math.cos(ang) * 0.24, -DH / 2 + 0.25); snowS.rotation.z = -s * ang; house.add(snowS);
@@ -143,23 +145,23 @@ export function buildWorld(scene, data) {
   for (let i = 0; i < 16; i++) { const x = -W / 2 - 0.25 + i * (W + 0.5) / 15, l = 0.06 + (i * 7 % 5) * 0.04; house.add(T(G.cap(0.06, l, 6), C.white, { at: [x, H + 0.05 - l / 2, 0.58], outline: 0.012 })); }
   // letrero redondo
   const sr = 0.5;
-  const sign = new THREE.Group(); sign.add(T(G.cyl(sr + 0.06, sr + 0.06, 0.08, 48), C.white, { rot: [Math.PI / 2, 0, 0] }));
-  const st = canvas(512, 512, (x) => { x.fillStyle = '#FBF3EA'; x.beginPath(); x.arc(256, 256, 256, 0, 7); x.fill(); x.strokeStyle = '#E0B45C'; x.lineWidth = 8; x.beginPath(); x.arc(256, 256, 236, 0, 7); x.stroke();
+  const sign = new THREE.Group(); sign.add(T(G.cyl(sr + 0.06, sr + 0.06, 0.08, 48), C.gold, { rot: [Math.PI / 2, 0, 0] }));
+  const st = canvas(512, 512, (x) => { x.fillStyle = '#FFFDF9'; x.beginPath(); x.arc(256, 256, 256, 0, 7); x.fill(); x.strokeStyle = oroCanvas(x, 0, 0, 512, 512); x.lineWidth = 9; x.beginPath(); x.arc(256, 256, 236, 0, 7); x.stroke();
     if (data.logo) x.drawImage(data.logo, 256 - 165, 256 - 165, 330, 330); });
   const sp = new THREE.Mesh(new THREE.CircleGeometry(sr, 48), new THREE.MeshToonMaterial({ map: st, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.2 })); sp.position.z = 0.042; sign.add(sp);
   sign.position.set(0, H + roofH * 0.38, WALL / 2 + 0.06); house.add(sign);
   // el durazno brilla suavecito
   sp.material.emissiveIntensity = 0.18;
-  const signGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xff9f7a, transparent: true, opacity: 0.2, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
+  const signGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xffd98a, transparent: true, opacity: 0.2, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
   signGlow.scale.set(1.7, 1.7, 1); signGlow.position.set(0, H + roofH * 0.38, WALL / 2 + 0.02); house.add(signGlow);
   // chimenea + humo
   const chX = W * 0.25, chY = H + roofH * 0.55;
-  house.add(T(G.rbox(0.42, 0.9, 0.42, 0.05), C.wine, { at: [chX, chY, -DH * 0.45], outline: 0.025 }));
+  house.add(T(G.rbox(0.42, 0.9, 0.42, 0.05), C.pinkD, { at: [chX, chY, -DH * 0.45], outline: 0.025 }));
   house.add(T(G.rbox(0.52, 0.14, 0.52, 0.06), C.white, { at: [chX, chY + 0.48, -DH * 0.45], outline: 0.02 }));
   const smoke = []; for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(G.sph(0.14, 16, 12), new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap: null, transparent: true, opacity: 0.8 })); m.userData.ph = i / 6; world.add(m); smoke.push(m); }
 
   // --- foquitos colgantes (catenaria)
-  const bulbs = [], bulbCols = [0xffd27a, 0xfff2d0, 0xff9f80, 0xffc2cf, 0xffe2a0];
+  const bulbs = [], bulbCols = [0xffd27a, 0xfff2d0, 0xffe7b0, 0xfff8ea, 0xffe2a0]; // solo luz cálida, sin colores
   const wire = (a, b, k) => { for (let i = 0; i <= k; i++) { const p = i / k, x = a.x + (b.x - a.x) * p, y = a.y + (b.y - a.y) * p - Math.sin(p * Math.PI) * 0.12, z = a.z; const col = bulbCols[(bulbs.length) % 5];
       const bm = new THREE.Mesh(G.sph(0.06, 12, 10), new THREE.MeshBasicMaterial({ color: col })); bm.position.set(x, y, z); bm.userData.base = new THREE.Color(col); bm.userData.ph = bulbs.length * 0.7; house.add(bm); bulbs.push(bm); } };
   const eave = H + 0.02, ez = 0.62;
@@ -173,8 +175,8 @@ export function buildWorld(scene, data) {
   wins.forEach((w, i) => {
     frame(w.cx, w.cy - WIN_H / 2, WIN_W, WIN_H);
     // jardinera con flores
-    const pb = T(G.rbox(0.86, 0.13, 0.18, 0.04), SHUT[(i + 2) % 6], { at: [w.cx, w.cy - WIN_H / 2 - 0.1, 0.17], outline: 0.012 }); house.add(pb);
-    for (let k = 0; k < 7; k++) house.add(T(G.sph(0.045, 10, 8), [C.white, C.rose, C.butterD][k % 3], { at: [w.cx - 0.33 + k * 0.11, w.cy - WIN_H / 2 - 0.02 + (k % 2) * 0.025, 0.2], outline: 0.008 }));
+    const pb = T(G.rbox(0.86, 0.13, 0.18, 0.04), C.white, { at: [w.cx, w.cy - WIN_H / 2 - 0.1, 0.17], outline: 0.012 }); house.add(pb);
+    for (let k = 0; k < 7; k++) house.add(T(G.sph(0.045, 10, 8), [C.mintD, C.rose, C.mintD, C.gold][k % 4], { at: [w.cx - 0.33 + k * 0.11, w.cy - WIN_H / 2 - 0.02 + (k % 2) * 0.025, 0.2], outline: 0.008 }));
     // cuarto
     const room = buildRoom(data.windows[i].room, data.windows[i].info || {}); room.position.set(w.cx, w.cy + 0.02, -WALL / 2); room.visible = false; house.add(room); w.room = room;
     // puertitas
@@ -192,17 +194,18 @@ export function buildWorld(scene, data) {
   const dg = new THREE.BoxGeometry(doorW, doorH, 0.06); dg.translate(doorW / 2, doorH / 2, 0);
   const door = new THREE.Mesh(dg, toon(C.wine, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); door.castShadow = true;
   const pivot = new THREE.Group(); pivot.position.set(doorX - doorW / 2, doorB, -WALL / 2 - 0.035); pivot.add(door); house.add(pivot);
-  const wreath = new THREE.Group(); wreath.add(T(G.tor(0.17, 0.06, 12, 32), C.mintD, { outline: 0.012 }));
-  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; wreath.add(T(G.sph(0.03, 10, 8), [C.rose, C.butterD][k % 2], { at: [Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0.05], outline: 0.006 })); }
-  [-1, 1].forEach(s => wreath.add(T(G.tor(0.05, 0.02), C.rose, { at: [s * 0.04, -0.17, 0.06], rot: [0, 0, s * 0.6], outline: 0.008 })));
+  // corona de oro con bolitas blancas y moño rojo
+  const wreath = new THREE.Group(); wreath.add(T(G.tor(0.17, 0.05, 14, 40), C.gold, { outline: 0.012 }));
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; wreath.add(T(G.sph(0.03, 10, 8), C.white, { at: [Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0.05], outline: 0.006 })); }
+  [-1, 1].forEach(s => wreath.add(T(G.tor(0.05, 0.02), C.wine, { at: [s * 0.04, -0.17, 0.06], rot: [0, 0, s * 0.6], outline: 0.008 })));
   wreath.position.set(doorW / 2, doorH * 0.62, 0.07); door.add(wreath);
   door.add(T(G.sph(0.04, 14, 10), C.gold, { at: [doorW * 0.84, doorH * 0.42, 0.06] }));
   door.userData.door = true; wreath.traverse(o => o.userData.door = true);
-  const steps = [T(G.rbox(1.2, 0.08, 0.5, 0.03), C.white, { at: [doorX, 0.04, 0.35], outline: 0.012 }), T(G.rbox(1.0, 0.08, 0.3, 0.03), C.pinkD, { at: [doorX, 0.12, 0.25], outline: 0.012 })]; steps.forEach(s => house.add(s));
+  const steps = [T(G.rbox(1.2, 0.08, 0.5, 0.03), C.white, { at: [doorX, 0.04, 0.35], outline: 0.012 }), T(G.rbox(1.0, 0.08, 0.3, 0.03), C.lilacD, { at: [doorX, 0.12, 0.25], outline: 0.012 })]; steps.forEach(s => house.add(s));
   const aw = new THREE.CylinderGeometry(0.3, 0.3, 1.1, 24, 1, true, 0, Math.PI); aw.rotateZ(Math.PI / 2);
-  const awTex = canvas(256, 64, (x, w, h) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#FBF3EA' : '#8E2F3C'; x.fillRect(i * 32, 0, 32, h); } }); awTex.wrapS = THREE.RepeatWrapping;
+  const awTex = canvas(256, 64, (x, w, h) => { const oro = oroCanvas(x, 0, 0, w, h); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? '#FFFDF9' : oro; x.fillRect(i * 32, 0, 32, h); } }); awTex.wrapS = THREE.RepeatWrapping;
   const awning = T(aw, C.white, { mat: { map: awTex, side: THREE.DoubleSide }, outline: 0 }); awning.position.set(doorX, doorB + doorH + 0.2, 0.25); awning.rotation.x = Math.PI * 0.08; awning.scale.set(1, 1, 0.7); house.add(awning);
-  for (let i = 0; i < 9; i++) house.add(T(G.sph(0.065, 12, 8), i % 2 ? C.white : C.wine, { at: [doorX - 0.5 + i * 0.125, doorB + doorH - 0.02, 0.43], scale: [1, 0.8, 0.6], outline: 0.008 }));
+  for (let i = 0; i < 9; i++) house.add(T(G.sph(0.065, 12, 8), i % 2 ? C.white : C.gold, { at: [doorX - 0.5 + i * 0.125, doorB + doorH - 0.02, 0.43], scale: [1, 0.8, 0.6], outline: 0.008 }));
   const foyer = buildFoyer(data.name, data.saludo); foyer.position.set(doorX, doorB, -WALL / 2); house.add(foyer); foyer.visible = false; // solo existe mientras la puerta está abierta (si no, su papel tapiz se transparenta en la puerta)
   [-1, 1].forEach(s => { const l = new THREE.Group(); l.add(T(G.rbox(0.16, 0.24, 0.16, 0.04), C.night, { at: [0, 0, 0] })); const b = new THREE.Mesh(G.sph(0.07, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffe2a8 })); l.add(b); l.add(T(G.cone(0.13, 0.12, 4), C.night, { at: [0, 0.18, 0], rot: [0, Math.PI / 4, 0] })); l.position.set(doorX + s * 0.66, doorB + 0.85, 0.2); house.add(l); });
 
@@ -211,14 +214,14 @@ export function buildWorld(scene, data) {
   [[-W / 2 - 1.3, 0.9, 1.3, C.pine], [W / 2 + 1.35, 0.6, 1.45, C.pine], [-W / 2 - 2.6, -0.8, 1.0, C.pineD], [W / 2 + 2.7, -1.2, 1.1, C.pineD], [-2.4, 3.2, 0.75, C.pine]].forEach(([x, z, s, col]) => { const t = tree(s, col); t.position.set(x, 0, z); world.add(t); trees.push(t); });
   const sm = snowman(); sm.position.set(W / 2 + 0.9, 0, 2.4); sm.rotation.y = -0.5; world.add(sm);
   [[doorX - 1.0, 1.2], [doorX + 1.0, 1.2]].forEach(([x, z], i) => { const cc = candyCane(0.6 + (i % 2) * 0.2); cc.position.set(x, 0, z); cc.rotation.y = i * 1.3; world.add(cc); });
-  [[-W / 2 - 0.5, 1.6, C.wine, C.gold, 1], [-W / 2 - 0.1, 2.0, C.cream, C.wine, 0.75], [W / 2 + 0.2, 1.4, C.mintD, C.gold, 0.9]].forEach(([x, z, a, b, s]) => { const gf = gift(a, b, s); gf.position.set(x, 0, z); gf.rotation.y = x; world.add(gf); });
+  [[-W / 2 - 0.5, 1.6, C.white, C.gold, 1], [-W / 2 - 0.1, 2.0, C.wine, C.gold, 0.75], [W / 2 + 0.2, 1.4, C.gold, C.white, 0.9]].forEach(([x, z, a, b, s]) => { const gf = gift(a, b, s); gf.position.set(x, 0, z); gf.rotation.y = x; world.add(gf); });
   [[-2.2, 2.2], [2.2, 2.2]].forEach(([x, z]) => { const l = lamp(); l.position.set(x, 0, z); world.add(l); });
   for (let i = 0; i < 18; i++) { const a = Math.random() * Math.PI * 2, r = 2.8 + Math.random() * 2.2; world.add(T(G.sph(0.12 + Math.random() * 0.18, 16, 12), C.white, { at: [Math.cos(a) * r, 0, 0.4 + Math.sin(a) * r * 0.9], scale: [1.4, 0.55, 1.2], outline: 0.015 })); }
 
   const clouds = [];
 
   // --- brillitos
-  const sparkles = [], sparkleCols = [0xffffff, 0xffe2a0, 0xffd0c8, 0xfff2d0];
+  const sparkles = [], sparkleCols = [0xffffff, 0xffe2a0, 0xfff2d0, 0xffd98a];
   const addSparkle = (x, y, z, size, near) => { const m = new THREE.SpriteMaterial({ map: sparkleTex, color: sparkleCols[sparkles.length % 4], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     const s = new THREE.Sprite(m); s.position.set(x, y, z); s.userData = { size, ph: Math.random() * 10, sp: 0.6 + Math.random() * 1.2, near }; world.add(s); sparkles.push(s); return s; };
   for (let i = 0; i < 26; i++) { const p = i / 25, side = i % 2 ? 1 : -1; addSparkle(side * (W / 2 + ov) * (1 - p) + (Math.random() - .5) * .2, H + roofH * p + 0.3 + Math.random() * 0.3, 0.7, 0.35 + Math.random() * 0.35); }
@@ -244,7 +247,7 @@ export function buildWorld(scene, data) {
   glowAt(doorX, doorB + 0.6, 0.4, 1.6, 0.06);
   // purpurina flotante
   const GN = 220, gpos = new Float32Array(GN * 3), gcol = new Float32Array(GN * 3), gsp = new Float32Array(GN);
-  const gc = [0xffd27a, 0xffe2a0, 0xffd0c8, 0xffffff].map(c => new THREE.Color(c));
+  const gc = [0xffd27a, 0xffe2a0, 0xfff2d0, 0xffffff].map(c => new THREE.Color(c));
   for (let i = 0; i < GN; i++) { gpos.set([(Math.random() - .5) * 9, Math.random() * 9, (Math.random() - .5) * 6 + 1], i * 3); gcol.set(gc[i % 4].toArray(), i * 3); gsp[i] = 0.1 + Math.random() * 0.25; }
   const ggeo = new THREE.BufferGeometry(); ggeo.setAttribute('position', new THREE.BufferAttribute(gpos, 3)); ggeo.setAttribute('color', new THREE.BufferAttribute(gcol, 3));
   const glitter = new THREE.Points(ggeo, new THREE.PointsMaterial({ size: 0.07, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); world.add(glitter);

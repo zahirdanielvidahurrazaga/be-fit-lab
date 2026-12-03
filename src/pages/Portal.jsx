@@ -22,6 +22,7 @@ import { useTemporada } from '../lib/temporada';
 import { mexicoTodayStr } from '../lib/dates';
 import { DecorTemporada, IconoTemporada } from '../components/Temporada';
 import { TarjetaInscripcion } from '../components/AvisoInscripcion';
+import { TarjetaTemporada } from '../components/InvitacionTemporada';
 import { confirmarPagoUnicoPendiente } from '../lib/pagoUnico';
 
 // Por qué no se pudo cancelar. Quien decide es la BD (cancel_class_secure);
@@ -376,6 +377,9 @@ function Portal() {
 
       <main className="dashboard-main" style={{ paddingTop: '10px' }}>
         
+        {/* "Tu temporada Be Fit": tarjeta-regalo, solo del 20-dic al 15-ene */}
+        <TarjetaTemporada rol="CLIENT" />
+
         {/* APP DOWNLOAD BANNER */}
         {/* Sin app publicada no hay nada que descargar: el estudio todavía no
             tiene ficha en las tiendas y heredar la de fábrica mandaría a la

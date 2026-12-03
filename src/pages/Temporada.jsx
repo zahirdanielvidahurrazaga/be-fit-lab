@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useRecapAbierto, usarDemo } from '../lib/recap';
+import { quitarVelo, veloLleno } from '../lib/veloTemporada';
 
-const FUENTES = 'https://fonts.googleapis.com/css2?family=Allura&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..800;1,6..96,400..700&family=Jost:wght@300;400;500;600&display=swap';
+// Cinzel = la letra del logo; Inter = la de la app (paleta sobria del 2-dic)
+const FUENTES = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@400..700&family=Inter:wght@300;400;500;600;700&display=swap';
 
 // Solo en desarrollo: datos de ejemplo (archivo fuera de git) para ver la experiencia
 // sin la función de la base o sin sesión. En producción este código ni existe.
@@ -52,7 +54,11 @@ export default function Temporada({ demo: demoRuta = false, modo: modoProp = 'al
         if (!stats || !MODOS[modo].hay(stats)) { setEstado('vacia'); return; }
         raiz.current.innerHTML = tpl.PLANTILLA;
         setEstado('lista');
-        destruir = await mod.iniciarTemporada(raiz.current, armar[MODOS[modo].armar](stats), { onClose: () => (demo ? window.location.reload() : navigate(-1)) });
+        destruir = await mod.iniciarTemporada(raiz.current, armar[MODOS[modo].armar](stats), { onClose: () => {
+          if (demoRuta) { window.location.reload(); return; } // con ?demo=1 desde el Portal, Salir sí regresa al Portal (para grabar el recorrido completo)
+          // el telón ya está cerrado (marfil): el velo del mismo color tapa el cambio de ruta y se desvanece sobre el inicio
+          veloLleno(false); navigate(-1);
+        } });
         if (!vivo && destruir) destruir();
       } catch (e) {
         console.error('[temporada]', e);
@@ -60,15 +66,19 @@ export default function Temporada({ demo: demoRuta = false, modo: modoProp = 'al
       }
     })();
     return () => { vivo = false; if (destruir) destruir(); };
-  }, [navigate, demo, modo, abierto]);
+  }, [navigate, demo, demoRuta, modo, abierto]);
+
+  // El velo que viene de la tarjeta-regalo se quita en cuanto ya está el telón (o un aviso).
+  useEffect(() => { if (estado !== 'cargando') quitarVelo(); }, [estado]);
+  useEffect(() => () => quitarVelo(), []);
 
   const aviso = (titulo, texto) => (
-    <div style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', padding: 24, background: 'linear-gradient(180deg,#141833,#5A3A5E 70%,#C98E8E)', color: '#FBF5EE', textAlign: 'center' }}>
+    <div style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', padding: 24, background: 'linear-gradient(180deg,#050A14,#0B1528 45%,#23344F)', color: '#FBF6EE', textAlign: 'center' }}>
       <div style={{ maxWidth: 340 }}>
-        <img src="/favicon_peach.png" alt="" style={{ width: 64, height: 64, borderRadius: '50%', background: '#FBF5EE', padding: 8 }} />
-        <h1 style={{ fontFamily: "'Bodoni Moda', Georgia, serif", fontWeight: 600, fontSize: 30, margin: '16px 0 8px' }}>{titulo}</h1>
-        <p style={{ fontFamily: "'Jost', system-ui, sans-serif", fontSize: 15, lineHeight: 1.5, opacity: 0.85, margin: '0 0 22px' }}>{texto}</p>
-        <button onClick={() => navigate(-1)} style={{ border: 0, borderRadius: 999, padding: '12px 26px', background: '#FBF5EE', color: '#6E2230', fontWeight: 600, cursor: 'pointer' }}>Regresar</button>
+        <img src="/favicon_peach.png" alt="" style={{ width: 64, height: 64, borderRadius: '50%', background: '#FFFDF9', padding: 8, boxShadow: '0 0 0 2px #D9B45F' }} />
+        <h1 style={{ fontFamily: "'Cinzel', Georgia, serif", fontWeight: 600, fontSize: 26, letterSpacing: '.04em', margin: '18px 0 8px', color: '#F6E2A6' }}>{titulo}</h1>
+        <p style={{ fontFamily: "'Inter', system-ui, sans-serif", fontSize: 15, lineHeight: 1.5, opacity: 0.85, margin: '0 0 22px' }}>{texto}</p>
+        <button onClick={() => navigate(-1)} style={{ border: 0, borderRadius: 999, padding: '12px 26px', background: 'linear-gradient(105deg,#b8892f,#f6e2a6 45%,#c99d45)', color: '#3a2a0e', fontWeight: 600, cursor: 'pointer' }}>Regresar</button>
       </div>
     </div>
   );
@@ -76,7 +86,8 @@ export default function Temporada({ demo: demoRuta = false, modo: modoProp = 'al
   return (
     <>
       <div ref={raiz} className="recap-root" style={estado === 'lista' ? undefined : { display: 'none' }} />
-      {estado === 'cargando' && <div style={{ position: 'fixed', inset: 0, background: '#12091a' }} />}
+      {/* mientras carga: el mismo satín marfil del telón (nada de pantalla azul) */}
+      {estado === 'cargando' && <div className="tt-carga"><i /></div>}
       {estado === 'cerrada' && aviso('Ya casi…', 'Tu temporada Be Fit se abre el 20 de diciembre.')}
       {estado === 'vacia' && aviso('Tu temporada empieza ahora', 'Todavía no tienes clases en esta temporada. Reserva la primera y el año que viene esta casa será tuya.')}
       {estado === 'error' && aviso('No se pudo abrir', 'Revisa tu conexión e inténtalo de nuevo en un momento.')}

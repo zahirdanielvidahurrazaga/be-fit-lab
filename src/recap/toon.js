@@ -2,20 +2,29 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+// Paleta SOBRIA (2-dic, pedido de Brenda): blancos y marfil, ORO que refleja (metal de verdad)
+// y uno que otro detalle rojo. Los nombres viejos se conservan para no tocar cada pieza:
+// pink/lilac/sky/butter/peach ahora son marfiles y champañas; rose y wine son el rojo.
 export const C = {
-  ink: 0x4a2c34,      // contorno ciruela oscuro
-  // paleta "Navidad Be Fit": blush, salvia de la marca, coral del durazno, vino, champaña y oro
-  pink: 0xf2c9c2, pinkD: 0xe2aaa1, rose: 0xc9566a,
-  lilac: 0xcdb8cc, lilacD: 0xa7869f,
-  mint: 0xc2cbb0, mintD: 0x889279,
-  sky: 0xcdd9e1, skyD: 0xa3b6c4,
-  butter: 0xf1e2c2, butterD: 0xd8b36b,
-  peach: 0xf6b9a3, orange: 0xea8363,
-  cream: 0xfbf3ea, white: 0xfffaf5,
-  wood: 0xd9a983, woodD: 0xb98563,
-  gold: 0xe0b45c, skin: 0xf6d2bf, hair: 0x5e3a2e,
-  wine: 0x8e2f3c, pine: 0x4f6b55, pineD: 0x3c5544, night: 0x3a2a35,
+  ink: 0x3a3029,      // contorno café tostado (antes ciruela)
+  pink: 0xfbf8f2, pinkD: 0xeee6d8, rose: 0xa3192d,
+  lilac: 0xf3ede3, lilacD: 0xd8cbb5,
+  mint: 0xece4d4, mintD: 0x3a5547,      // mintD = verde pino apagado (follaje, guirnaldas)
+  sky: 0xe9edf2, skyD: 0xb9c2cf,
+  butter: 0xf4ead2, butterD: 0xd2b26a,
+  peach: 0xf6efe4, orange: 0xd9822b,
+  cream: 0xfbf6ee, white: 0xfffdf9,
+  wood: 0xd8c3a5, woodD: 0xa98a68,
+  gold: 0xe9c46a, skin: 0xf6d2bf, hair: 0x5e3a2e,
+  wine: 0xa3192d, pine: 0x2f4a3d, pineD: 0x22382e, night: 0x1b2232,
 };
+export const ROJO = '#A3192D', ROJO_O = '#7A1020';
+// Oro "impreso" para texturas de canvas (no reflejan, así que se simula el brillo con degradado)
+export function oroCanvas(x, x0, y0, x1, y1) {
+  const g = x.createLinearGradient(x0, y0, x1, y1);
+  [[0, '#7C5A1C'], [0.16, '#B8892F'], [0.3, '#E9CC82'], [0.38, '#FFF3CF'], [0.46, '#D6AE55'], [0.62, '#9A6F24'], [0.78, '#E2C070'], [0.88, '#F6E2A6'], [1, '#8F6A28']].forEach(([p, c]) => g.addColorStop(p, c));
+  return g;
+}
 
 const grad = (() => {
   const d = new Uint8Array([120, 200, 255]);
@@ -24,9 +33,15 @@ const grad = (() => {
 })();
 
 const mats = new Map();
+// Oro de verdad: metal que refleja el entorno (scene.environment se pone en experiencia.js).
+// Todo lo que pide C.gold sin textura sale de aquí, así cada pieza dorada brilla sin tocarla.
+function oro(extra = {}) {
+  return new THREE.MeshStandardMaterial({ color: C.gold, metalness: 1, roughness: 0.24, envMapIntensity: 1.15,
+    emissive: extra.emissive ?? 0x000000, emissiveIntensity: extra.emissiveIntensity ?? 0 });
+}
 export function toon(color, extra = {}) {
   const key = color + '|' + JSON.stringify(extra, (k, v) => (v && v.isTexture ? v.uuid : v));
-  if (!mats.has(key)) mats.set(key, new THREE.MeshToonMaterial({ color, gradientMap: grad, ...extra }));
+  if (!mats.has(key)) mats.set(key, color === C.gold && !extra.map ? oro(extra) : new THREE.MeshToonMaterial({ color, gradientMap: grad, ...extra }));
   return mats.get(key);
 }
 // Al salir de la casa: cada visita crea texturas nuevas (uuid nuevo) y el caché crecería sin fin.
@@ -72,7 +87,7 @@ export function face(s = 1, { cheeks = true } = {}) {
   [-1, 1].forEach(x => {
     g.add(T(G.sph(0.022 * s, 12, 10), C.ink, { outline: 0, at: [x * 0.06 * s, 0.02 * s, 0], shadow: false }));
     g.add(T(G.sph(0.007 * s, 8, 6), C.white, { outline: 0, at: [x * 0.06 * s + 0.006 * s, 0.03 * s, 0.018 * s], shadow: false }));
-    if (cheeks) g.add(T(G.sph(0.02 * s, 12, 8), C.rose, { outline: 0, at: [x * 0.1 * s, -0.025 * s, -0.004 * s], scale: [1, 0.6, 0.3], shadow: false }));
+    if (cheeks) g.add(T(G.sph(0.02 * s, 12, 8), 0xeea39a, { outline: 0, at: [x * 0.1 * s, -0.025 * s, -0.004 * s], scale: [1, 0.6, 0.3], shadow: false }));
   });
   g.add(T(G.tor(0.032 * s, 0.008 * s, 8, 16, Math.PI), C.ink, { outline: 0, at: [0, -0.02 * s, 0], rot: [0, 0, Math.PI], shadow: false }));
   return g;
@@ -85,7 +100,7 @@ export function canvas(w, h, draw) {
 }
 export const hex = n => '#' + n.toString(16).padStart(6, '0');
 
-export function wallpaper(kind, a, b, c = '#C9566A') {
+export function wallpaper(kind, a, b, c = '#A3192D') {
   return canvas(512, 512, (x, w, h) => {
     x.fillStyle = a; x.fillRect(0, 0, w, h); x.fillStyle = b; x.strokeStyle = b; x.lineCap = 'round'; x.lineJoin = 'round';
     const grid = (n, fn) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const cw = w / n; fn(cw * (i + 0.5) + (j % 2) * cw / 2, cw * (j + 0.5), cw, (i + j) % 3); } };
@@ -132,7 +147,7 @@ export const dotTex = (() => canvas(64, 64, (x) => {
 }))();
 
 // Texto en canvas que nunca se sale: mide y encoge la letra hasta que quepa
-export function fitText(x, text, cx, y, maxW, { size = 40, weight = 600, family = '"Bodoni Moda", Georgia, serif', italic = false, spacing = 0, color } = {}) {
+export function fitText(x, text, cx, y, maxW, { size = 40, weight = 600, family = '"Cinzel", Georgia, serif', italic = false, spacing = 0, color } = {}) {
   let sz = size;
   for (; sz > 8; sz -= 1) {
     x.font = `${italic ? 'italic ' : ''}${weight} ${sz}px ${family}`;
@@ -147,5 +162,6 @@ export function fitText(x, text, cx, y, maxW, { size = 40, weight = 600, family 
   try { x.letterSpacing = '0px'; } catch (e) {}
   return sz;
 }
-export const SERIF = '"Bodoni Moda", "Cormorant Garamond", Georgia, serif';
-export const SCRIPT = '"Allura", "Pinyon Script", cursive';
+// Cinzel = la letra del logo ("BE FIT LAB"). Ya no hay manuscrita: SCRIPT queda como alias.
+export const SERIF = '"Cinzel", Georgia, serif';
+export const SCRIPT = SERIF;

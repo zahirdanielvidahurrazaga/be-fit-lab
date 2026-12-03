@@ -12,6 +12,7 @@ import ScheduleStoryExport from '../components/ScheduleStoryExport';
 import { resolveCatColor } from '../lib/categories';
 import { supabase } from '../lib/supabase';
 import { ESTUDIO } from '../config/estudio';
+import { TarjetaTemporada } from '../components/InvitacionTemporada';
 
 function Coach() {
   const { user, logout, globalClasses, avatarUrl, coaches, profileName } = useAuth();
@@ -399,6 +400,8 @@ function Coach() {
 
       <main className="dashboard-main" style={{ display: 'block', maxWidth: '600px', margin: '0 auto', width: '100%', paddingBottom: '100px' }}>
         <div style={{ width: '100%', maxWidth: '1200px', margin: '0 auto', animation: 'fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1)' }}>
+          {/* su temporada como coach: tarjeta-regalo, solo del 20-dic al 15-ene */}
+          <TarjetaTemporada rol="COACH" />
           {renderAgenda()}
         </div>
       </main>

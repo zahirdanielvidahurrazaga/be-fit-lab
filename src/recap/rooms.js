@@ -5,14 +5,16 @@ import * as THREE from 'three';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import fontJson from 'three/examples/fonts/helvetiker_bold.typeface.json';
-import { C, T, G, toon, face, canvas, wallpaper, hex, fitText, SERIF, SCRIPT } from './toon.js';
+import { C, T, G, toon, face, canvas, wallpaper, hex, fitText, SERIF, SCRIPT, oroCanvas } from './toon.js';
+// tintas de los carteles (paleta sobria): rojo, tinta oscura, marfil y azul noche
+const ROJO = '#A3192D', TINTA = '#2B2620', MARFIL = '#FFFDF9', NOCHE = '#14213A', CHAMPAN = '#E3D7BF';
 
 export const ROOM = { w: 1.04, h: 1.08, d: 1.9 };
 const PUSH = -0.45; // el contenido se recorre al fondo para que la cámara tenga aire
 const FLOOR = -ROOM.h / 2 + 0.02, BACK = -1.45, MID = -0.95;
 const font = new FontLoader().parse(fontJson);
 
-function shell(paper, floorColor, emissive = 0.1) {
+function shell(paper, floorColor, emissive = 0.28) { // con 0.1 la luz azul de la noche + la cálida del cuarto pintaban lilas las paredes marfil
   const g = new THREE.Group();
   const wall = new THREE.MeshToonMaterial({ map: paper, side: THREE.BackSide, emissive: 0xffffff, emissiveMap: paper, emissiveIntensity: emissive });
   const floor = toon(floorColor, { side: THREE.BackSide });
@@ -25,7 +27,7 @@ function shell(paper, floorColor, emissive = 0.1) {
   const zb = -ROOM.d + 0.06, yTop = ROOM.h / 2 - 0.05, bulbs = [];
   for (let i = 0; i <= 22; i++) { const p = i / 22, x = -ROOM.w / 2 + 0.04 + p * (ROOM.w - 0.08), y = yTop + 0.02 - Math.sin(p * Math.PI) * 0.05;
     g.add(T(G.sph(0.035, 10, 8), i % 2 ? C.pine : C.mintD, { at: [x, y, zb], scale: [1.3, 1, 0.7], outline: 0.006, shadow: false }));
-    if (i % 3 === 1) { const bm = new THREE.Mesh(G.sph(0.016, 8, 6), new THREE.MeshBasicMaterial({ color: [0xffd27a, 0xffc2cf, 0xfff2d0][i % 3] })); bm.position.set(x, y - 0.035, zb + 0.02); bm.userData.ph = i; bm.userData.base = bm.material.color.clone(); bulbs.push(bm); g.add(bm); } }
+    if (i % 3 === 1) { const bm = new THREE.Mesh(G.sph(0.016, 8, 6), new THREE.MeshBasicMaterial({ color: [0xffd27a, 0xffe7b0, 0xfff2d0][i % 3] })); bm.position.set(x, y - 0.035, zb + 0.02); bm.userData.ph = i; bm.userData.base = bm.material.color.clone(); bulbs.push(bm); g.add(bm); } }
   [-1, 1].forEach(sd => { const bow = new THREE.Group(); [-1, 1].forEach(d => bow.add(T(G.tor(0.03, 0.011, 8, 16), C.wine, { at: [d * 0.028, 0, 0], rot: [0, 0, d * 0.6], outline: 0.004 })));
     bow.add(T(G.rbox(0.012, 0.07, 0.008, 0.004), C.wine, { at: [-0.012, -0.045, 0], rot: [0, 0, 0.2], outline: 0.004 })); bow.add(T(G.rbox(0.012, 0.07, 0.008, 0.004), C.wine, { at: [0.012, -0.045, 0], rot: [0, 0, -0.2], outline: 0.004 }));
     bow.position.set(sd * (ROOM.w / 2 - 0.06), yTop, zb + 0.02); g.add(bow); });
@@ -76,8 +78,8 @@ const bob = (o, amp = 0.02, sp = 2, ph = 0) => { const y0 = o.position.y; o.user
 /* ---------------- Temas ---------------- */
 const THEMES = {
   gym(g, I = {}) { // 148 clases
-    g.add(shell(wallpaper('snow', '#F6E3DE', '#E4C3BB'), C.wood));
-    g.add(balloonNumber(String(I.total ?? 0), [C.gold, 0xe7a597, C.gold], { size: String(I.total ?? 0).length > 3 ? 0.19 : 0.27, y: 0.13 }));
+    g.add(shell(wallpaper('snow', '#F7F3EC', '#E3D3B0'), C.wood));
+    g.add(balloonNumber(String(I.total ?? 0), [C.gold], { size: String(I.total ?? 0).length > 3 ? 0.19 : 0.27, y: 0.13 }));
     const ref = new THREE.Group(); // mini reformer
     ref.add(T(G.rbox(0.7, 0.05, 0.22, 0.02), C.cream, { at: [0, 0.07, 0] }));
     ref.add(T(G.rbox(0.24, 0.06, 0.2, 0.025), C.lilac, { at: [-0.12, 0.12, 0] }));
@@ -89,11 +91,11 @@ const THEMES = {
     g.add(plant([0.4, FLOOR, -1.25]));
   },
   fuerza(g, I = {}) { // Fuerza
-    g.add(shell(wallpaper('trees', '#E7EBDD', '#BFC8AE', '#C9566A'), C.wood));
-    // pesa rusa con carita
+    g.add(shell(wallpaper('trees', '#F3F0E8', '#D9C9A6', ROJO), C.wood));
+    // pesa rusa de oro con moño rojo
     const kb = new THREE.Group();
-    kb.add(T(G.sph(0.17, 28, 22), C.lilac, { scale: [1, 0.92, 1] }));
-    kb.add(T(G.tor(0.1, 0.03), C.lilacD, { at: [0, 0.17, 0] }));
+    kb.add(T(G.sph(0.17, 32, 24), C.gold, { scale: [1, 0.92, 1] }));
+    kb.add(T(G.tor(0.1, 0.03, 14, 32), C.gold, { at: [0, 0.17, 0] }));
     // moño navideño en el asa
     kb.add(T(G.tor(0.1, 0.012, 8, 30), C.wine, { at: [0, 0.17, 0.0], rot: [0, Math.PI / 2, 0], outline: 0.004 }));
     [-1, 1].forEach(d => kb.add(T(G.tor(0.035, 0.012, 8, 16), C.wine, { at: [d * 0.032, 0.27, 0.02], rot: [0, 0, d * 0.6], outline: 0.004 })));
@@ -102,16 +104,16 @@ const THEMES = {
     const rack = new THREE.Group();
     rack.add(T(G.rbox(0.95, 0.04, 0.16, 0.015), C.white, { at: [0, 0.3, 0] }));
     [-0.44, 0.44].forEach(x => rack.add(T(G.rbox(0.04, 0.3, 0.14, 0.012), C.white, { at: [x, 0.15, 0] })));
-    [[-0.3, C.pink], [-0.1, C.sky], [0.1, C.butter], [0.3, C.mint]].forEach(([x, col]) => {
+    [[-0.3, C.white], [-0.1, C.gold], [0.1, C.white], [0.3, C.gold]].forEach(([x, col]) => {
       const d = new THREE.Group(); d.add(T(G.cyl(0.012, 0.012, 0.14), C.ink, { rot: [0, 0, Math.PI / 2], outline: 0 }));
       [-1, 1].forEach(s => d.add(T(G.cyl(0.04, 0.04, 0.035), col, { at: [s * 0.06, 0, 0], rot: [0, 0, Math.PI / 2] }))); d.position.set(x, 0.35, 0); rack.add(d);
     });
     rack.position.set(0, FLOOR, -1.3); g.add(rack);
-    g.add(poster(0.42, 0.2, (x, w, h) => { x.fillStyle = '#8E2F3C'; x.fillRect(0, 0, w, h); x.strokeStyle = '#E0B45C'; x.lineWidth = h * 0.04; x.strokeRect(h * 0.08, h * 0.08, w - h * 0.16, h * 0.84); fitText(x, (I.cat || 'Fuerza').toUpperCase(), w / 2, h * 0.67, w * 0.8, { size: h * 0.5, weight: 700, spacing: 0.22, color: '#FBF3EA' }); }, [0, 0.33, BACK + 0.02]));
+    g.add(poster(0.42, 0.2, (x, w, h) => { x.fillStyle = ROJO; x.fillRect(0, 0, w, h); x.strokeStyle = oroCanvas(x, 0, 0, w, h); x.lineWidth = h * 0.04; x.strokeRect(h * 0.08, h * 0.08, w - h * 0.16, h * 0.84); fitText(x, (I.cat || 'Fuerza').toUpperCase(), w / 2, h * 0.67, w * 0.8, { size: h * 0.5, weight: 700, spacing: 0.22, color: MARFIL }); }, [0, 0.33, BACK + 0.02], C.gold));
     g.add(T(G.rbox(0.3, 0.02, 0.5, 0.01), C.pink, { at: [-0.3, FLOOR + 0.01, -0.75] }));
   },
   coach(g, I = {}) { // Pili
-    g.add(shell(wallpaper('holly', '#F8ECE8', '#A9B597', '#C9566A'), C.woodD));
+    g.add(shell(wallpaper('holly', '#F8F4EE', '#C9B98F', ROJO), C.woodD));
     const p = new THREE.Group(); // coach caricatura
     [-1, 1].forEach(s => { p.add(T(G.cap(0.04, 0.16), C.lilacD, { at: [s * 0.05, 0.12, 0] })); p.add(T(G.rbox(0.07, 0.04, 0.11, 0.02), C.white, { at: [s * 0.05, 0.02, 0.02] })); });
     p.add(T(G.cap(0.09, 0.14), C.pink, { at: [0, 0.36, 0] }));
@@ -124,17 +126,17 @@ const THEMES = {
     const f = face(1.0); f.position.set(0, 0.58, 0.118); p.add(f);
     p.position.set(-0.12, FLOOR, MID); p.userData.update = t => { armR.rotation.z = -0.4 + Math.sin(t * 5) * 0.5; p.rotation.y = Math.sin(t * 0.8) * 0.15 + 0.2; }; g.add(p);
     // espejo y corazón
-    g.add(T(G.rbox(0.36, 0.62, 0.03, 0.06), C.white, { at: [0.28, 0.0, BACK + 0.02] }));
+    g.add(T(G.rbox(0.36, 0.62, 0.03, 0.06), C.gold, { at: [0.28, 0.0, BACK + 0.02] }));
     { const mir = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.54), toon(C.sky, { emissive: C.sky, emissiveIntensity: 0.4 })); mir.position.set(0.28, 0.0, BACK + 0.04); g.add(mir); }
     const hs = new THREE.Shape(); hs.moveTo(0, -0.1); hs.bezierCurveTo(-0.02, -0.07, -0.13, -0.02, -0.13, 0.04); hs.bezierCurveTo(-0.13, 0.1, -0.06, 0.12, 0, 0.07); hs.bezierCurveTo(0.06, 0.12, 0.13, 0.1, 0.13, 0.04); hs.bezierCurveTo(0.13, -0.02, 0.02, -0.07, 0, -0.1);
     const hg = new THREE.ExtrudeGeometry(hs, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.02, bevelSegments: 4 }); hg.center();
     const heart = T(hg, C.rose, { at: [0.25, 0.32, MID], mat: { emissive: C.rose, emissiveIntensity: 0.15 } }); heart.userData.update = t => { const s = 1 + Math.sin(t * 6) * 0.06; heart.scale.setScalar(s); heart.rotation.y = Math.sin(t) * 0.4; }; g.add(heart);
-    g.add(poster(0.26, 0.12, (x, w, h) => { x.fillStyle = '#FBF3EA'; x.fillRect(0, 0, w, h); fitText(x, I.coach || 'Coach', w / 2, h * 0.72, w * 0.8, { size: h * 0.7, family: SCRIPT, weight: 400, color: '#8E2F3C' }); }, [-0.28, 0.36, BACK + 0.02]));
+    g.add(poster(0.26, 0.12, (x, w, h) => { x.fillStyle = MARFIL; x.fillRect(0, 0, w, h); fitText(x, (I.coach || 'Coach').toUpperCase(), w / 2, h * 0.68, w * 0.8, { size: h * 0.5, family: SERIF, weight: 600, spacing: 0.08, color: ROJO }); }, [-0.28, 0.36, BACK + 0.02], C.gold));
   },
   manana(g, I = {}) { // 8:10 am
-    g.add(shell(wallpaper('xstars', '#F7EEDC', '#E2C68A', '#E7A597'), C.wood));
+    g.add(shell(wallpaper('xstars', '#F7F1E6', '#E0C27A', '#E0C27A'), C.wood));
     // ventana redonda con sol
-    g.add(T(G.tor(0.17, 0.03), C.white, { at: [-0.25, 0.25, BACK + 0.03] }));
+    g.add(T(G.tor(0.17, 0.03, 14, 40), C.gold, { at: [-0.25, 0.25, BACK + 0.03] }));
     { const win = new THREE.Mesh(new THREE.CircleGeometry(0.17, 32), toon(C.sky, { emissive: C.sky, emissiveIntensity: 0.5 })); win.position.set(-0.25, 0.25, BACK + 0.02); g.add(win); }
     const sun = T(G.sph(0.07, 20, 16), C.gold, { at: [-0.22, 0.2, BACK + 0.06], mat: { emissive: C.gold, emissiveIntensity: 0.5 } }); bob(sun, 0.02, 1.2); g.add(sun);
     // cama
@@ -146,7 +148,7 @@ const THEMES = {
     bed.position.set(0.24, FLOOR, -1.0); g.add(bed);
     // despertador gigante marcando 8:10
     const ck = new THREE.Group();
-    ck.add(T(G.cyl(0.17, 0.17, 0.08, 40), C.pinkD, { rot: [Math.PI / 2, 0, 0] }));
+    ck.add(T(G.cyl(0.17, 0.17, 0.08, 40), C.gold, { rot: [Math.PI / 2, 0, 0] }));
     { const dial = new THREE.Mesh(new THREE.CircleGeometry(0.14, 40), toon(C.cream)); dial.position.z = 0.041; ck.add(dial); }
     [-1, 1].forEach(s => { ck.add(T(G.sph(0.06, 18, 14), C.gold, { at: [s * 0.11, 0.15, 0], scale: [1, 0.7, 1] })); ck.add(T(G.cyl(0.01, 0.01, 0.07), C.ink, { at: [s * 0.1, -0.17, 0], rot: [0, 0, s * 0.4], outline: 0 })); });
     const hand = (len, ang, w) => { const h = new THREE.Group(); h.add(T(G.rbox(w, len, 0.01, 0.004), C.ink, { at: [0, len / 2, 0], outline: 0 })); h.rotation.z = -ang; h.position.z = 0.05; ck.add(h); return h; };
@@ -157,41 +159,41 @@ const THEMES = {
     g.add(ck);
   },
   calendario(g, I = {}) { // Viernes
-    g.add(shell(wallpaper('ornaments', '#E8EDF0', '#B9C8D3', '#C9566A'), C.wood));
+    g.add(shell(wallpaper('ornaments', '#F3F2EF', '#D6C9AC', ROJO), C.wood));
     const days = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], counts = I.dias || [0, 0, 0, 0, 0, 0, 0], top = I.diaTop ?? 4, maxC = Math.max(1, ...counts);
     g.add(poster(0.78, 0.5, (x, w, h) => {
-      x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#889279'; x.fillRect(0, 0, w, h * 0.22);
-      fitText(x, I.titulo || 'MIS DÍAS', w / 2, h * 0.155, w * 0.7, { size: h * 0.13, weight: 700, spacing: 0.25, color: '#FBF3EA' });
+      x.fillStyle = MARFIL; x.fillRect(0, 0, w, h); x.fillStyle = NOCHE; x.fillRect(0, 0, w, h * 0.22);
+      fitText(x, I.titulo || 'MIS DÍAS', w / 2, h * 0.155, w * 0.7, { size: h * 0.13, weight: 700, spacing: 0.25, color: oroCanvas(x, w * 0.2, 0, w * 0.8, h * 0.22) });
       const bw = w / 7; days.forEach((d, i) => {
         const bh = Math.max(h * 0.02, (counts[i] / maxC) * h * 0.5), bx = i * bw + bw * 0.18, by = h * 0.86 - bh;
-        x.fillStyle = i === top ? '#8E2F3C' : '#C2CBB0'; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw * 0.64, bh, 10) : x.rect(bx, by, bw * 0.64, bh); x.fill();
-        fitText(x, d, i * bw + bw / 2, h * 0.96, bw * 0.8, { size: h * 0.09, weight: 700, color: '#4A2C34' });
+        x.fillStyle = i === top ? ROJO : CHAMPAN; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw * 0.64, bh, 10) : x.rect(bx, by, bw * 0.64, bh); x.fill();
+        fitText(x, d, i * bw + bw / 2, h * 0.96, bw * 0.8, { size: h * 0.09, weight: 700, color: TINTA });
       });
-      x.strokeStyle = '#E0B45C'; x.lineWidth = 6; x.beginPath(); x.ellipse(top * bw + bw / 2, h * 0.93, bw * 0.42, h * 0.07, 0, 0, 7); x.stroke();
-    }, [0, 0.12, BACK + 0.02]));
+      x.strokeStyle = oroCanvas(x, 0, 0, w, h); x.lineWidth = 6; x.beginPath(); x.ellipse(top * bw + bw / 2, h * 0.93, bw * 0.42, h * 0.07, 0, 0, 7); x.stroke();
+    }, [0, 0.12, BACK + 0.02], C.gold));
     // tenis
     const shoe = (x, col) => { const s = new THREE.Group(); s.add(T(G.rbox(0.1, 0.06, 0.2, 0.03), col, { at: [0, 0.04, 0] })); s.add(T(G.rbox(0.105, 0.02, 0.21, 0.01), C.white, { at: [0, 0.01, 0] })); s.add(T(G.rbox(0.08, 0.05, 0.08, 0.025), col, { at: [0, 0.08, -0.05] })); s.position.set(x, FLOOR, MID + 0.05); return s; };
-    g.add(shoe(-0.08, C.pink)); const s2 = shoe(0.06, C.pink); s2.rotation.y = 0.3; g.add(s2);
+    g.add(shoe(-0.08, C.wine)); const s2 = shoe(0.06, C.wine); s2.rotation.y = 0.3; g.add(s2);
     const bottle = new THREE.Group(); bottle.add(T(G.cyl(0.045, 0.045, 0.2), C.mint, { at: [0, 0.1, 0] })); bottle.add(T(G.cyl(0.03, 0.03, 0.04), C.lilacD, { at: [0, 0.22, 0] }));
     bottle.position.set(0.32, FLOOR, -1.05); g.add(bottle);
   },
   chimenea(g, I = {}) { // 9 semanas, 9 calcetines
-    g.add(shell(wallpaper('canes', '#F3E4E4', '#D9A9AE', '#8E2F3C'), C.woodD));
+    g.add(shell(wallpaper('canes', '#F7F2EE', '#E2D4BE', ROJO), C.woodD));
     const fp = new THREE.Group();
     fp.add(T(G.rbox(0.9, 0.5, 0.2, 0.03), C.pink, { at: [0, 0.25, 0] }));
-    fp.add(T(G.rbox(0.98, 0.06, 0.26, 0.025), C.white, { at: [0, 0.52, 0.02] }));
-    fp.add(T(G.rbox(0.44, 0.32, 0.05, 0.08), 0x4a2a3a, { at: [0, 0.18, 0.08], outline: 0 }));
+    fp.add(T(G.rbox(0.98, 0.06, 0.26, 0.025), C.gold, { at: [0, 0.52, 0.02] }));
+    fp.add(T(G.rbox(0.44, 0.32, 0.05, 0.08), 0x1f1a17, { at: [0, 0.18, 0.08], outline: 0 }));
     const flames = []; [[0, 0.2, C.orange], [-0.08, 0.15, C.gold], [0.08, 0.16, C.gold], [0, 0.12, 0xfff3c4]].forEach(([x, h, col], i) => {
       const f = T(G.cone(0.06, h, 16), col, { at: [x, 0.05 + h / 2, 0.1 + i * 0.01], outline: 0, mat: { emissive: col, emissiveIntensity: 0.8 } }); flames.push(f); fp.add(f); });
     fp.add(T(G.cyl(0.02, 0.02, 0.32), C.woodD, { at: [0, 0.05, 0.1], rot: [0, 0, Math.PI / 2] }));
-    const cols = [C.rose, C.mintD, C.skyD, C.butterD, C.lilacD];
+    const cols = [C.wine, C.white, C.wine, C.lilacD, C.white]; // calcetines rojos y blancos
     const NS = Math.max(1, Math.min(12, I.semanas || 1)), sp = Math.min(0.1, 0.84 / NS);
     for (let i = 0; i < NS; i++) {
       const st = new THREE.Group(), col = cols[i % 5];
       st.add(T(G.rbox(0.07, 0.12, 0.04, 0.02), col, { at: [0, -0.06, 0] }));
       st.add(T(G.rbox(0.07, 0.05, 0.04, 0.02), col, { at: [0.025, -0.13, 0] }));
       st.add(T(G.rbox(0.08, 0.035, 0.05, 0.015), C.white, { at: [0, 0.0, 0] }));
-      const lbl = canvas(64, 64, (x) => { fitText(x, String(i + 1), 32, 46, 50, { size: 44, weight: 700, color: '#FBF3EA' }); });
+      const lbl = canvas(64, 64, (x) => { fitText(x, String(i + 1), 32, 46, 50, { size: 44, weight: 700, color: col === C.wine ? MARFIL : ROJO }); });
       const p = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.045), new THREE.MeshBasicMaterial({ map: lbl, transparent: true })); p.position.set(0, -0.07, 0.022); st.add(p);
       st.position.set(-((NS - 1) * sp) / 2 + i * sp, 0.5, 0.15); st.userData.ph = i; fp.add(st);
     }
@@ -199,29 +201,29 @@ const THEMES = {
     fp.userData.update = t => { flames.forEach((f, i) => { f.scale.set(1 + Math.sin(t * 9 + i) * 0.12, 1 + Math.sin(t * 11 + i * 2) * 0.2, 1); }); fp.children.forEach(c => { if (c.userData.ph !== undefined) c.rotation.z = Math.sin(t * 2 + c.userData.ph) * 0.12; }); };
     g.add(fp);
     g.add(plant([-0.42, FLOOR, -0.8], 0.9));
-    const gift = new THREE.Group(); gift.add(T(G.rbox(0.16, 0.14, 0.16, 0.02), C.sky)); gift.add(T(G.rbox(0.04, 0.145, 0.165, 0.01), C.white)); gift.add(T(G.tor(0.035, 0.012), C.white, { at: [0, 0.09, 0] }));
+    const gift = new THREE.Group(); gift.add(T(G.rbox(0.16, 0.14, 0.16, 0.02), C.white)); gift.add(T(G.rbox(0.04, 0.145, 0.165, 0.01), C.gold)); gift.add(T(G.tor(0.035, 0.012), C.gold, { at: [0, 0.09, 0] }));
     gift.position.set(0.38, FLOOR + 0.07, -0.85); g.add(gift);
   },
   julio(g, I = {}) { // su mes más fuerte: globos con el número de clases + hoja de calendario con el mes
-    g.add(shell(wallpaper('snow', '#EAF0F2', '#C7D6DF'), 0xffe8b8));
-    g.add(balloonNumber(String(I.n ?? 0), [C.gold, 0xe7a597], { size: 0.3, y: 0.14 }));
-    g.add(poster(0.3, 0.34, (x, w, h) => { x.fillStyle = '#FFFBF6'; x.fillRect(0, 0, w, h); x.fillStyle = '#8E2F3C'; x.fillRect(0, 0, w, h * 0.3);
-      fitText(x, (I.mes || '').toUpperCase(), w / 2, h * 0.21, w * 0.84, { size: h * 0.15, weight: 700, spacing: 0.14, color: '#FBF3EA' });
-      x.fillStyle = '#C2CBB0'; for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { x.beginPath(); x.arc(w * (0.15 + c * 0.14), h * (0.42 + r * 0.15), w * 0.035, 0, 7); x.fill(); }
-      x.strokeStyle = '#E0B45C'; x.lineWidth = 5; x.beginPath(); x.ellipse(w * 0.71, h * 0.72, w * 0.08, h * 0.07, 0, 0, 7); x.stroke(); }, [0.3, 0.3, BACK + 0.02], C.woodD));
+    g.add(shell(wallpaper('snow', '#EEF1F4', '#CFD6DF'), C.wood));
+    g.add(balloonNumber(String(I.n ?? 0), [C.gold], { size: 0.3, y: 0.14 }));
+    g.add(poster(0.3, 0.34, (x, w, h) => { x.fillStyle = MARFIL; x.fillRect(0, 0, w, h); x.fillStyle = ROJO; x.fillRect(0, 0, w, h * 0.3);
+      fitText(x, (I.mes || '').toUpperCase(), w / 2, h * 0.21, w * 0.84, { size: h * 0.15, weight: 700, spacing: 0.14, color: MARFIL });
+      x.fillStyle = CHAMPAN; for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) { x.beginPath(); x.arc(w * (0.15 + c * 0.14), h * (0.42 + r * 0.15), w * 0.035, 0, 7); x.fill(); }
+      x.strokeStyle = oroCanvas(x, 0, 0, w, h); x.lineWidth = 5; x.beginPath(); x.ellipse(w * 0.71, h * 0.72, w * 0.08, h * 0.07, 0, 0, 7); x.stroke(); }, [0.3, 0.3, BACK + 0.02], C.gold));
     const chair = new THREE.Group(); chair.add(T(G.rbox(0.28, 0.06, 0.3, 0.025), C.wine, { at: [0, 0.14, 0] })); chair.add(T(G.rbox(0.28, 0.3, 0.06, 0.025), C.wine, { at: [0, 0.28, -0.14], rot: [-0.18, 0, 0] }));
     [-1, 1].forEach(d => chair.add(T(G.rbox(0.05, 0.12, 0.3, 0.02), C.wine, { at: [d * 0.15, 0.2, 0] })));
     [[-0.11, -0.12], [0.11, -0.12], [-0.11, 0.12], [0.11, 0.12]].forEach(([x, z]) => chair.add(T(G.cyl(0.012, 0.01, 0.11), C.woodD, { at: [x, 0.055, z] })));
     chair.position.set(-0.26, FLOOR, -1.05); chair.rotation.y = 0.35; g.add(chair);
-    const gifts = new THREE.Group(); [[0, 0.07, 0.16, C.mintD, C.gold], [0.02, 0.19, 0.1, C.pinkD, C.wine]].forEach(([x, y, s2, a, b2]) => { gifts.add(T(G.rbox(s2, s2 * 0.85, s2, 0.015), a, { at: [x, y, 0] })); gifts.add(T(G.rbox(s2 * 0.22, s2 * 0.86, s2 + 0.004, 0.006), b2, { at: [x, y, 0] })); });
+    const gifts = new THREE.Group(); [[0, 0.07, 0.16, C.white, C.gold], [0.02, 0.19, 0.1, C.gold, C.wine]].forEach(([x, y, s2, a, b2]) => { gifts.add(T(G.rbox(s2, s2 * 0.85, s2, 0.015), a, { at: [x, y, 0] })); gifts.add(T(G.rbox(s2 * 0.22, s2 * 0.86, s2 + 0.004, 0.006), b2, { at: [x, y, 0] })); });
     gifts.position.set(0.3, FLOOR, -0.85); g.add(gifts);
   },
   cafe(g, I = {}) { // 13 pedidos
-    g.add(shell(wallpaper('gifts', '#F6EBDD', '#E3C7A6', '#C9566A'), C.woodD));
+    g.add(shell(wallpaper('gifts', '#F6F0E6', '#E2CFA8', ROJO), C.woodD));
     g.add(poster(0.5, 0.27, (x, w, h) => {
-      x.fillStyle = '#3A2A35'; x.fillRect(0, 0, w, h); fitText(x, 'LO DE SIEMPRE', w / 2, h * 0.24, w * 0.8, { size: h * 0.13, weight: 700, spacing: 0.2, color: '#E0B45C' });
-      [...(I.favs && I.favs.length ? I.favs.slice(0, 2) : ['Matcha latte', 'Banana chai boost']).map(t => [t, false]), [I.opcion || 'a tu gusto', true]].forEach(([t, it], i) => fitText(x, t, w / 2, h * (0.47 + i * 0.19), w * 0.86, { size: h * 0.12, weight: 600, italic: it, color: it ? '#F2C9C2' : '#FBF3EA' }));
-    }, [0, 0.27, BACK + 0.02], C.woodD));
+      x.fillStyle = NOCHE; x.fillRect(0, 0, w, h); fitText(x, 'LO DE SIEMPRE', w / 2, h * 0.24, w * 0.8, { size: h * 0.13, weight: 700, spacing: 0.2, color: oroCanvas(x, w * 0.2, 0, w * 0.8, h * 0.3) });
+      [...(I.favs && I.favs.length ? I.favs.slice(0, 2) : ['Matcha latte', 'Banana chai boost']).map(t => [t, false]), [I.opcion || 'a tu gusto', true]].forEach(([t, it], i) => fitText(x, t, w / 2, h * (0.47 + i * 0.19), w * 0.86, { size: h * 0.12, weight: it ? 500 : 600, family: '"Inter", system-ui, sans-serif', italic: it, color: it ? '#E9C46A' : MARFIL }));
+    }, [0, 0.27, BACK + 0.02], C.gold));
     const bar = T(G.rbox(0.96, 0.32, 0.26, 0.03), C.pink, { at: [0, FLOOR + 0.16, -1.1] }); g.add(bar);
     g.add(T(G.rbox(1.0, 0.04, 0.3, 0.015), C.white, { at: [0, FLOOR + 0.34, -1.1] }));
     const cup = (x, col, s, big) => {
@@ -238,49 +240,52 @@ const THEMES = {
     g.userData.extra = t => ice.forEach(c => { c.position.y = 0.05 + Math.sin(t * 1.8 + c.userData.ph) * 0.05; c.rotation.set(t * 0.6 + c.userData.ph, t * 0.8, 0); });
   },
   podio(g, I = {}) { // #1 de 214
-    g.add(shell(wallpaper('xstars', '#F6EEDC', '#E3C47F', '#E7A597'), C.lilac));
+    g.add(shell(wallpaper('xstars', '#F6F0E2', '#E0C27A', '#C9A04A'), C.lilac));
     const pod = new THREE.Group();
-    [[0, 0.24, C.butter, '1'], [-0.26, 0.15, C.sky, '2'], [0.26, 0.1, C.pink, '3']].forEach(([x, h, col, n]) => {
+    [[0, 0.24, C.gold, '1'], [-0.26, 0.15, C.white, '2'], [0.26, 0.1, C.lilacD, '3']].forEach(([x, h, col, n]) => {
       pod.add(T(G.rbox(0.24, h, 0.24, 0.025), col, { at: [x, h / 2, 0] }));
-      const lbl = canvas(64, 64, (c) => { fitText(c, n, 32, 50, 50, { size: 52, weight: 700, color: '#4A2C34' }); });
+      const lbl = canvas(64, 64, (c) => { fitText(c, n, 32, 50, 50, { size: 52, weight: 700, color: col === C.gold ? MARFIL : TINTA }); });
       const p = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.08), new THREE.MeshBasicMaterial({ map: lbl, transparent: true })); p.position.set(x, h / 2, 0.123); pod.add(p);
     });
     const tr = new THREE.Group();
     tr.add(T(G.cyl(0.1, 0.05, 0.14, 28), C.gold, { at: [0, 0.2, 0], mat: { emissive: C.gold, emissiveIntensity: 0.25 } }));
     tr.add(T(G.cyl(0.02, 0.02, 0.08), C.gold, { at: [0, 0.1, 0] }));
-    tr.add(T(G.rbox(0.12, 0.04, 0.08, 0.015), C.lilacD, { at: [0, 0.05, 0] }));
+    tr.add(T(G.rbox(0.12, 0.04, 0.08, 0.015), C.wine, { at: [0, 0.05, 0] }));
     [-1, 1].forEach(s => tr.add(T(G.tor(0.04, 0.012, 8, 18, Math.PI), C.gold, { at: [s * 0.1, 0.22, 0], rot: [0, 0, s * Math.PI / 2] })));
     tr.position.set(0, 0.24, 0); tr.userData.update = t => { tr.rotation.y = Math.sin(t * 1.2) * 0.5; tr.position.y = 0.24 + Math.abs(Math.sin(t * 2.4)) * 0.03; }; pod.add(tr);
     pod.position.set(0, FLOOR, MID - 0.05); g.add(pod);
     g.add(balloonNumber(String(I.de ?? ''), [C.gold, C.gold, C.gold], { size: 0.09, y: 0.26, z: BACK + 0.15 }));
   },
   fiesta(g, I = {}) { // 3 clases especiales
-    g.add(shell(wallpaper('xstars', '#2F2433', '#6A4D6E', '#E0B45C'), C.lilacD, 0.35));
+    g.add(shell(wallpaper('xstars', '#14213A', '#3A4A6A', '#E0C27A'), C.lilacD, 0.35));
     const tiles = canvas(256, 128, (x, w, h) => { for (let i = 0; i < 16; i++) for (let j = 0; j < 8; j++) { const v = 200 + Math.random() * 55; x.fillStyle = `rgb(${v},${v - 10},${v + 5})`; x.fillRect(i * 16, j * 16, 15, 15); } });
     const disco = T(G.sph(0.16, 32, 24), C.white, { mat: { map: tiles, emissive: 0xffffff, emissiveMap: tiles, emissiveIntensity: 0.5 } });
     disco.position.set(0, 0.22, MID); g.add(T(G.cyl(0.004, 0.004, 0.2, 6), C.ink, { at: [0, 0.44, MID], outline: 0 }));
     disco.userData.update = t => { disco.rotation.y = t * 1.2; }; g.add(disco);
-    g.add(balloonNumber(String(I.n ?? 0), [0xe7a597, C.gold], { size: String(I.n ?? 0).length > 2 ? 0.16 : 0.34, y: -0.08, z: MID - 0.2 }));
-    const beams = []; [C.pink, C.sky, C.butter, C.mint].forEach((col) => { const geo = G.cone(0.16, 0.9, 20); geo.translate(0, -0.45, 0); const b = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.09, depthWrite: false })); b.position.set(0, 0.22, MID); beams.push(b); g.add(b); });
+    g.add(balloonNumber(String(I.n ?? 0), [C.gold], { size: String(I.n ?? 0).length > 2 ? 0.16 : 0.34, y: -0.08, z: MID - 0.2 }));
+    const beams = []; [0xffe2a0, 0xffffff, 0xffd27a, 0xfff2d0].forEach((col) => { const geo = G.cone(0.16, 0.9, 20); geo.translate(0, -0.45, 0); const b = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.09, depthWrite: false })); b.position.set(0, 0.22, MID); beams.push(b); g.add(b); });
     g.userData.extra = t => beams.forEach((b, i) => { const a = t * 0.9 + i * Math.PI / 2; b.rotation.set(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6); });
     const cone = (x, col) => { const c = T(G.cone(0.05, 0.14, 18), col, { at: [x, FLOOR + 0.07, -0.75] }); c.add(T(G.sph(0.018, 10, 8), C.white, { at: [0, 0.075, 0] })); return c; };
-    g.add(cone(-0.35, C.mint)); g.add(cone(0.36, C.butter));
+    g.add(cone(-0.35, C.gold)); g.add(cone(0.36, C.white));
   },
   bienvenida(g, I = {}) { // 27 de junio
-    g.add(shell(wallpaper('trees', '#EEF1E6', '#C9D1B8', '#E0B45C'), C.wood));
+    g.add(shell(wallpaper('trees', '#F4F2EC', '#D8CCB2', '#C9A04A'), C.wood));
     const pol = new THREE.Group(); pol.add(T(G.rbox(0.42, 0.48, 0.02, 0.01), C.white));
-    const ph = canvas(400, 340, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#BDE0FE'); gr.addColorStop(1, '#FFC8DD'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
-      x.fillStyle = '#FFD6BA'; x.beginPath(); x.moveTo(w * .2, h); x.lineTo(w * .2, h * .5); x.lineTo(w * .5, h * .25); x.lineTo(w * .8, h * .5); x.lineTo(w * .8, h); x.fill(); x.fillStyle = '#CDB4F6'; x.fillRect(w * .43, h * .68, w * .14, h * .32); });
+    // la "foto" de la polaroid: la casita de noche
+    const ph = canvas(400, 340, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0B1528'); gr.addColorStop(1, '#2C3E5C'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
+      x.fillStyle = oroCanvas(x, 0, h * .25, w, h * .5); x.beginPath(); x.moveTo(w * .14, h * .52); x.lineTo(w * .5, h * .22); x.lineTo(w * .86, h * .52); x.fill();
+      x.fillStyle = '#FBF8F2'; x.fillRect(w * .2, h * .5, w * .6, h * .5); x.fillStyle = '#A3192D'; x.fillRect(w * .43, h * .7, w * .14, h * .3);
+      x.fillStyle = '#FFE2A0'; [[.27, .58], [.62, .58]].forEach(([a, b]) => x.fillRect(w * a, h * b, w * .11, h * .12)); });
     const pm = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.31), new THREE.MeshToonMaterial({ map: ph, emissive: 0xffffff, emissiveMap: ph, emissiveIntensity: 0.25 })); pm.position.set(0, 0.04, 0.012); pol.add(pm);
-    const cap = canvas(600, 120, (x, w, h) => { fitText(x, I.caption || `${I.fecha || ''} · mi primera clase`, w / 2, h * 0.68, w * 0.92, { size: h * 0.55, weight: 600, italic: true, color: '#4A2C34' }); });
+    const cap = canvas(600, 120, (x, w, h) => { fitText(x, I.caption || `${I.fecha || ''} · mi primera clase`, w / 2, h * 0.68, w * 0.92, { size: h * 0.45, weight: 600, family: SERIF, color: TINTA }); });
     const cm = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.08), new THREE.MeshBasicMaterial({ map: cap, transparent: true })); cm.position.set(0, -0.19, 0.012); pol.add(cm);
     pol.add(T(G.rbox(0.12, 0.04, 0.01, 0.005), 0xfff1b5, { at: [0, 0.24, 0.01], rot: [0, 0, 0.1], outline: 0.004, mat: { transparent: true, opacity: 0.85 } }));
     pol.position.set(0, 0.16, BACK + 0.03); pol.rotation.z = -0.04; g.add(pol);
-    const mat = canvas(400, 200, (x, w, h) => { x.fillStyle = '#8E2F3C'; x.beginPath(); x.roundRect ? x.roundRect(0, 0, w, h, 40) : x.rect(0, 0, w, h); x.fill(); x.strokeStyle = '#E0B45C'; x.lineWidth = 6; x.beginPath(); x.roundRect ? x.roundRect(14, 14, w - 28, h - 28, 30) : x.rect(14, 14, w - 28, h - 28); x.stroke(); fitText(x, 'BIENVENIDA', w / 2, h * 0.6, w * 0.78, { size: h * 0.26, weight: 700, spacing: 0.22, color: '#FBF3EA' }); });
+    const mat = canvas(400, 200, (x, w, h) => { x.fillStyle = ROJO; x.beginPath(); x.roundRect ? x.roundRect(0, 0, w, h, 40) : x.rect(0, 0, w, h); x.fill(); x.strokeStyle = oroCanvas(x, 0, 0, w, h); x.lineWidth = 6; x.beginPath(); x.roundRect ? x.roundRect(14, 14, w - 28, h - 28, 30) : x.rect(14, 14, w - 28, h - 28); x.stroke(); fitText(x, 'BIENVENIDA', w / 2, h * 0.6, w * 0.78, { size: h * 0.26, weight: 700, spacing: 0.22, color: MARFIL }); });
     const mm = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.25), toon(0xffffff, { map: mat })); mm.rotation.x = -Math.PI / 2; mm.position.set(0, FLOOR + 0.006, MID + 0.15); g.add(mm);
     g.add(plant([-0.38, FLOOR, -1.2], 1.1)); g.add(plant([0.38, FLOOR, -1.2], 0.9));
-    const gift = new THREE.Group(); gift.add(T(G.rbox(0.2, 0.18, 0.2, 0.02), C.lilac)); gift.add(T(G.rbox(0.05, 0.185, 0.205, 0.01), C.butter)); gift.add(T(G.rbox(0.205, 0.185, 0.05, 0.01), C.butter));
-    [-1, 1].forEach(s => gift.add(T(G.tor(0.045, 0.015), C.butter, { at: [s * 0.04, 0.12, 0], rot: [0, 0, s * 0.6] })));
+    const gift = new THREE.Group(); gift.add(T(G.rbox(0.2, 0.18, 0.2, 0.02), C.white)); gift.add(T(G.rbox(0.05, 0.185, 0.205, 0.01), C.gold)); gift.add(T(G.rbox(0.205, 0.185, 0.05, 0.01), C.gold));
+    [-1, 1].forEach(s => gift.add(T(G.tor(0.045, 0.015), C.wine, { at: [s * 0.04, 0.12, 0], rot: [0, 0, s * 0.6] })));
     gift.position.set(0.05, FLOOR + 0.09, MID - 0.1); bob(gift, 0.015, 3); g.add(gift);
   },
 };
@@ -297,17 +302,17 @@ export function buildRoom(theme, info = {}) {
 
 export function buildFoyer(name, saludo = 'Bienvenida,') {
   const g = new THREE.Group();
-  const paper = wallpaper('holly', '#F8ECE8', '#B3BEA2', '#C9566A');
-  const wall = new THREE.MeshToonMaterial({ map: paper, side: THREE.BackSide, emissive: 0xffffff, emissiveMap: paper, emissiveIntensity: 0.1 });
+  const paper = wallpaper('holly', '#F8F4EE', '#C9B98F', ROJO);
+  const wall = new THREE.MeshToonMaterial({ map: paper, side: THREE.BackSide, emissive: 0xffffff, emissiveMap: paper, emissiveIntensity: 0.3 });
   const box = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.3, 1.7), [wall, wall, toon(C.cream, { side: THREE.BackSide }), toon(C.woodD, { side: THREE.BackSide }), wall, wall]);
   box.position.set(0, 0.65, -0.85); g.add(box);
   g.add(poster(0.7, 0.42, (x, w, h) => {
-    x.fillStyle = '#FFF8F0'; x.fillRect(0, 0, w, h); x.fillStyle = '#FF8FB1'; x.textAlign = 'center';
-    fitText(x, saludo, w / 2, h * 0.4, w * 0.8, { size: h * 0.28, family: SCRIPT, weight: 400, color: '#C9566A' });
-    fitText(x, name.toUpperCase(), w / 2, h * 0.8, w * 0.86, { size: h * 0.26, weight: 700, spacing: 0.16, color: '#4A2C34' });
-  }, [0, 0.78, -1.68], C.lilacD));
+    x.fillStyle = MARFIL; x.fillRect(0, 0, w, h); x.textAlign = 'center';
+    fitText(x, saludo.toUpperCase(), w / 2, h * 0.4, w * 0.8, { size: h * 0.16, family: SERIF, weight: 500, spacing: 0.24, color: ROJO });
+    fitText(x, name.toUpperCase(), w / 2, h * 0.78, w * 0.86, { size: h * 0.28, weight: 700, spacing: 0.1, color: oroCanvas(x, w * 0.1, h * 0.5, w * 0.9, h * 0.85) });
+  }, [0, 0.78, -1.68], C.gold));
   g.add(plant([-0.36, 0, -1.4], 1.2)); g.add(plant([0.36, 0, -1.4], 1.2));
-  const rug = new THREE.Mesh(new THREE.CircleGeometry(0.32, 40), toon(C.lilac)); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.005, -0.9); g.add(rug);
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(0.32, 40), toon(C.wine)); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.005, -0.9); g.add(rug);
   return g;
 }
 export { hex };

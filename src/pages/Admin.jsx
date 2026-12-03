@@ -33,6 +33,7 @@ import { useConfigCobros } from '../components/AdminInscripcion';
 import { DEFAULT_CATEGORIES, PASTEL_PALETTE, resolveCatColor, categoryLabel } from '../lib/categories';
 import { Coffee, Bell, UserCog, Sparkles, Copy, Trash2, Tag, LayoutTemplate, MoreHorizontal, Dumbbell, CreditCard, ClipboardCheck, Cake, Scale, Camera } from 'lucide-react';
 import { ESTUDIO, moduloActivo } from '../config/estudio';
+import { TarjetaTemporada } from '../components/InvitacionTemporada';
 
 
 // Colores para el resaltado de clases especiales (humo + pill). El 1º (naranja) es el default.
@@ -672,6 +673,8 @@ function Admin({ recepcion = false }) {
             {/* ============ TAB: MOSTRADOR (QR + métricas + log) ============ */}
             {activeTab === 'mostrador' && (
               <motion.div key="mostrador" initial={{opacity:0, y:20}} animate={{opacity:1, y:0}} exit={{opacity:0, y:-20}} transition={{duration:0.3}}>
+                {/* la temporada del estudio (solo la dueña, no recepción): solo del 20-dic al 15-ene */}
+                {!recepcion && <TarjetaTemporada rol="ADMIN" />}
                 <QrCheckIn sideContent={
                   <InicioHoy todayClasses={todayClasses} coaches={coaches} allUsers={allUsers} onIr={setActiveTab} />
                 } />

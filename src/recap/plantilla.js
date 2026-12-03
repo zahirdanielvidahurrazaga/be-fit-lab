@@ -19,10 +19,11 @@ export const PLANTILLA = `<canvas id="scene" aria-label="Casa navideña de Be Fi
     <div class="env-back"></div><div class="env-flap"></div>
     <div class="letter">
       <div class="eye" id="wEye">Pasa, estás en casa</div>
-      <h1 id="wTit">Tu temporada</h1>
+      <h1 id="wTit" class="foil">Tu temporada</h1>
       <div class="lab" id="wRange">Be Fit Lab</div>
       <p class="sub" id="wSub">Ábrelas en el orden que quieras.</p>
     </div>
+    <i class="seal" aria-hidden="true"></i>
     <div class="pocket"><button class="cta" id="btnFoyer">Ver mi casa</button></div>
   </section>
 
@@ -31,7 +32,7 @@ export const PLANTILLA = `<canvas id="scene" aria-label="Casa navideña de Be Fi
     <div class="env-back"></div><div class="env-flap"></div>
     <div class="letter">
       <div class="eye" id="cEye">Ventana 1</div>
-      <div class="val" id="cVal">148</div>
+      <div class="val foil" id="cVal">148</div>
       <div class="lab" id="cLab">clases</div>
       <p class="sub" id="cSub"></p>
     </div>

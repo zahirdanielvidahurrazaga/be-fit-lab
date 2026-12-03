@@ -6,6 +6,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildWorld } from './house.js';
 import { canvas, sparkleTex, dotTex, soltarMateriales } from './toon.js';
 import { makeStory, roomStoryText } from './share.js';
@@ -21,7 +22,7 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
   const $ = id => root.querySelector('#' + id);
   let vivo = true; const quitar = [];
   const escuchar = (t, ev, fn) => { t.addEventListener(ev, fn); quitar.push(() => t.removeEventListener(ev, fn)); };
-  try { await Promise.all(['600 100px "Bodoni Moda"', '700 100px "Bodoni Moda"', 'italic 600 100px "Bodoni Moda"', '400 100px "Allura"', '400 100px "Jost"', '500 100px "Jost"'].map(f => document.fonts.load(f))); } catch (e) {}
+  try { await Promise.all(['500 100px "Cinzel"', '600 100px "Cinzel"', '700 100px "Cinzel"', '300 100px "Inter"', '400 100px "Inter"', '500 100px "Inter"', '600 100px "Inter"'].map(f => document.fonts.load(f))); } catch (e) {}
   data.logo = await new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = '/favicon_peach.png'; });
 
   /* ---------- render ---------- */
@@ -35,11 +36,13 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
   const esCel = matchMedia('(pointer: coarse)').matches;
   renderer.shadowMap.type = esCel ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
-  // anochecer: índigo arriba, ciruela al medio y un rosa empolvado en el horizonte
-  scene.background = canvas(16, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#141833'); g.addColorStop(0.4, '#2E2547'); g.addColorStop(0.72, '#5A3A5E'); g.addColorStop(0.9, '#9C6478'); g.addColorStop(1, '#C98E8E'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
-  scene.fog = new THREE.Fog(0x4a3456, 22, 62);
+  // noche azul profunda (sin morado): casi negro arriba y una bruma azul en el horizonte
+  scene.background = canvas(16, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#050A14'); g.addColorStop(0.4, '#0B1528'); g.addColorStop(0.72, '#15243C'); g.addColorStop(0.9, '#23344F'); g.addColorStop(1, '#344662'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+  scene.fog = new THREE.Fog(0x1a2740, 22, 62);
+  // entorno para que el oro REFLEJE (solo lo usan los materiales metálicos; los de caricatura lo ignoran)
+  const pmrem = new THREE.PMREMGenerator(renderer), envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environment = envTex;
   const camera = new THREE.PerspectiveCamera(40, 1, 0.02, 200);
-  scene.add(new THREE.HemisphereLight(0xaab0ff, 0x4a3040, 0.75));
+  scene.add(new THREE.HemisphereLight(0xc2ceff, 0x1c2433, 0.8));
   const sun = new THREE.DirectionalLight(0xc8d2ff, 1.1); sun.position.set(-7, 13, 8); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 11, bottom: -4, near: 1, far: 40 }); sun.shadow.bias = esCel ? -0.002 : -0.0006; sun.shadow.normalBias = esCel ? 0.05 : 0.02; scene.add(sun);
   const porch = new THREE.DirectionalLight(0xffc48a, 0.55); porch.position.set(2, 3, 12); scene.add(porch);
@@ -48,7 +51,7 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: 0xffe8c0, transparent: true, opacity: 0.22, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); halo.scale.set(7, 7, 1); halo.position.copy(moon.position); scene.add(halo);
   { const n = 500, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, e = 0.12 + Math.random() * 1.2, r = 70; pos.set([Math.cos(a) * Math.cos(e) * r, 4 + Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r - 10], i * 3); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.35, map: dotTex, color: 0xfff6e6, transparent: true, depthWrite: false, fog: false }))); }
-  const roomLight = new THREE.PointLight(0xffead6, 0, 2.8, 2); roomLight.position.set(0, -50, 0); scene.add(roomLight);
+  const roomLight = new THREE.PointLight(0xfff6e2, 0, 2.8, 2); roomLight.position.set(0, -50, 0); scene.add(roomLight); // blanco cálido neutro: el durazno de antes + la luz azul de la noche daban paredes lilas
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -69,7 +72,7 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
 
   /* ---------- confeti ---------- */
   const CN = 420, cpos = new Float32Array(CN * 3), cvel = new Float32Array(CN * 3), ccol = new Float32Array(CN * 3);
-  const pal = [0xe0b45c, 0xf2c9c2, 0xfbf3ea, 0x889279, 0x8e2f3c, 0xffd27a].map(c => new THREE.Color(c));
+  const pal = [0xe9c46a, 0xffffff, 0xf3ead8, 0xa3192d, 0xffd98a, 0xd4af37].map(c => new THREE.Color(c));
   for (let i = 0; i < CN; i++) ccol.set(pal[i % 6].toArray(), i * 3);
   const cgeo = new THREE.BufferGeometry(); cgeo.setAttribute('position', new THREE.BufferAttribute(cpos, 3)); cgeo.setAttribute('color', new THREE.BufferAttribute(ccol, 3));
   const confetti = new THREE.Points(cgeo, new THREE.PointsMaterial({ size: 0.16, map: dotTex, vertexColors: true, transparent: true, depthWrite: false })); confetti.visible = false; scene.add(confetti);
@@ -79,7 +82,7 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
   const fx = [];
   function sparkBurst(center, n = 18, inward = false) {
     for (let i = 0; i < n; i++) {
-      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkleTex, color: [0xffffff, 0xfff1b5, 0xffc8dd, 0xbde0fe][i % 4], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkleTex, color: [0xffffff, 0xfff1b5, 0xffe2a0, 0xfff8ea][i % 4], transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       const a = Math.random() * Math.PI * 2, r = 0.5 + Math.random() * 0.5, dir = V(Math.cos(a) * r, Math.sin(a) * r, 0.25 + Math.random() * 0.3);
       m.position.copy(center).add(inward ? dir : V(0, 0, 0.1)); scene.add(m);
       fx.push({ m, dir, inward, life: 0, max: inward ? 1.3 : 0.9 + Math.random() * 0.4, size: 0.18 + Math.random() * 0.25, center: center.clone() });
@@ -359,7 +362,7 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
     vivo = false; cancelAnimationFrame(raf); quitar.forEach(f => f()); apagarAudio();
     controls.dispose(); composer.dispose && composer.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
-    soltarMateriales();
+    soltarMateriales(); envTex.dispose(); pmrem.dispose();
   };
   /* ---------- intro: telón ---------- */
   $('tTitle').textContent = data.name;
