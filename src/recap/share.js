@@ -146,11 +146,14 @@ export function makeStory(kind, o) {
   }
   if (kind === 'house') {
     x.drawImage(o.bg, 0, 0, W, H);
-    const g = x.createLinearGradient(0, 0, 0, 660); g.addColorStop(0, 'rgba(5,10,22,.88)'); g.addColorStop(1, 'rgba(5,10,22,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 660);
+    // degradado oscuro más largo detrás del título para que se lea aunque haya foquitos detrás
+    const g = x.createLinearGradient(0, 0, 0, 720); g.addColorStop(0, 'rgba(5,10,22,.9)'); g.addColorStop(0.55, 'rgba(5,10,22,.62)'); g.addColorStop(1, 'rgba(5,10,22,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 720);
     header(x, o.logo);
+    x.save(); x.shadowColor = 'rgba(5,10,22,.85)'; x.shadowBlur = 18;
     fit(x, 'LA CASA DE', W / 2, 360, 800, { size: 40, weight: 500, spacing: 0.32, color: COL.goldL });
     fit(x, o.name.toUpperCase(), W / 2, 500, 940, { size: 120, weight: 600, spacing: 0.03, color: foilTexto(x, W / 2, 500, 120, 940) });
     fit(x, `${o.opened} DE ${o.total} VENTANAS ABIERTAS`, W / 2, 576, 800, { size: 30, weight: 500, family: F.sans, spacing: 0.24, color: COL.cream });
+    x.restore();
     const b = x.createLinearGradient(0, H - 260, 0, H); b.addColorStop(0, 'rgba(5,10,22,0)'); b.addColorStop(1, 'rgba(5,10,22,.82)'); x.fillStyle = b; x.fillRect(0, H - 260, W, 260);
     footer(x);
   }

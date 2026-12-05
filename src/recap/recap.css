@@ -103,17 +103,20 @@
 .recap-root .curtain.open{background:transparent;pointer-events:none}
 .recap-root .spot{position:absolute;inset:0;background:radial-gradient(44% 40% at 50% 46%,rgba(255,255,255,.6),rgba(255,250,240,0) 70%);z-index:3;pointer-events:none;transition:opacity 1s}
 .recap-root .curtain.open .spot{opacity:0}
-.recap-root .half{position:absolute;top:0;bottom:0;width:52%;z-index:2;transition:transform 2.2s cubic-bezier(.65,0,.2,1),filter 2.2s;
+.recap-root .half{position:absolute;top:0;bottom:0;width:52%;z-index:2;transition:transform 2.2s cubic-bezier(.65,0,.2,1);will-change:transform;
   background:
     linear-gradient(180deg,rgba(60,40,10,.1),transparent 14%,transparent 78%,rgba(60,40,10,.24)),
     repeating-linear-gradient(90deg,#e7dcc8 0,#f6efe2 9px,#fffcf6 16px,#f3ead9 24px,#d8c8ab 33px,#e7dcc8 42px);
   animation:r-sway 5s ease-in-out infinite}
 .recap-root .half.l{left:0;transform-origin:0 0}.recap-root .half.r{right:0;transform-origin:100% 0;animation-delay:-2.5s}
 @keyframes r-sway{0%,100%{transform:skewX(0)}50%{transform:skewX(.6deg)}}
-.recap-root .curtain.open .half{animation:none;filter:brightness(.85)}
+.recap-root .curtain.open .half{animation:none}
+/* el oscurecido al recogerse ya no es filter (se repintaba cuadro por cuadro): una capa que solo cambia de opacidad */
+.recap-root .half::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.15);opacity:0;transition:opacity 2.2s;pointer-events:none}
+.recap-root .curtain.open .half::after{opacity:1}
 .recap-root .curtain.open .half.l{transform:translateX(-62%) scaleX(.42) skewX(4deg)}
 .recap-root .curtain.open .half.r{transform:translateX(62%) scaleX(.42) skewX(-4deg)}
-.recap-root .tie{position:absolute;top:76%;width:52px;height:18px;border-radius:10px;background:linear-gradient(180deg,#B52238,#7A1020);box-shadow:0 4px 10px rgba(0,0,0,.35);opacity:0;transition:opacity .6s 1.2s}
+.recap-root .tie{position:absolute;z-index:1;top:76%;width:52px;height:18px;border-radius:10px;background:linear-gradient(180deg,#B52238,#7A1020);box-shadow:0 4px 10px rgba(0,0,0,.35);opacity:0;transition:opacity .6s 1.2s}
 .recap-root .half.l .tie{right:-6px}.recap-root .half.r .tie{left:-6px}
 .recap-root .tie::after{content:"";position:absolute;left:50%;top:14px;width:10px;height:32px;transform:translateX(-50%);background:var(--foil);background-size:300% 100%;border-radius:0 0 6px 6px}
 .recap-root .curtain.open .tie{opacity:1}

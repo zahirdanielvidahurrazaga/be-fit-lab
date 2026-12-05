@@ -35,6 +35,9 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
   // en celular, sombra sencilla (la suave da ruido con la precisión de las GPUs móviles)
   const esCel = matchMedia('(pointer: coarse)').matches;
   renderer.shadowMap.type = esCel ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  // la casa no se mueve: el mapa de sombras se calcula una vez (y mientras se abre la puerta o una ventana),
+  // no en cada cuadro. Antes era una pasada extra de toda la escena en cada cuadro.
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
   const scene = new THREE.Scene();
   // noche azul profunda (sin morado): casi negro arriba y una bruma azul en el horizonte
   scene.background = canvas(16, 512, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#050A14'); g.addColorStop(0.4, '#0B1528'); g.addColorStop(0.72, '#15243C'); g.addColorStop(0.9, '#23344F'); g.addColorStop(1, '#344662'); x.fillStyle = g; x.fillRect(0, 0, w, h); });
@@ -116,7 +119,8 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
   function cardOffset() { return isDesk() ? [(400 + 34) / 2, 0] : [0, Math.min(innerHeight * 0.5, $('card').offsetHeight || 380) * 0.34]; }
 
   /* ---------- estado ---------- */
-  const S = { phase: 'intro', busy: false, current: -1, guided: false, celebrated: false, run: 0, inside: null };
+  // oculto: mientras el telón está cerrado no se dibuja nada (nadie lo ve y así el celular llega descansado)
+  const S = { phase: 'intro', busy: false, current: -1, guided: false, celebrated: false, run: 0, inside: null, oculto: true };
   const opened = () => wins.filter(w => w.open).length;
   function setProgress() { $('prog').textContent = `${opened()}/${wins.length}`; }
   let toastT; function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2600); }
@@ -213,8 +217,9 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
     return img;
   }
   const loadImg = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = src; });
-  function housePose(lift = 0) { return () => { const tan = Math.tan(20 * Math.PI / 180), tot = W0.H + W0.roofH, asp = 9 / 16; const dist = Math.max((tot + 6.5) / 2 / tan, (W0.W + 2.6) / 2 / tan / asp);
-    camera.fov = 40; camera.position.set(0, tot / 2 + 1.4 + lift, dist); camera.lookAt(0, tot / 2 + lift, 0.3); camera.setViewOffset(1080, 1920, 0, -1920 * 0.12, 1080, 1920); }; }
+  // con 12 ventanas la casa es más alta: más aire arriba y un poco más abajo, para que el techo no choque con el título
+  function housePose(lift = 0) { return () => { const tan = Math.tan(20 * Math.PI / 180), tot = W0.H + W0.roofH, asp = 9 / 16; const dist = Math.max((tot + 7.6) / 2 / tan, (W0.W + 2.6) / 2 / tan / asp);
+    camera.fov = 40; camera.position.set(0, tot / 2 + 1.4 + lift, dist); camera.lookAt(0, tot / 2 + lift, 0.3); camera.setViewOffset(1080, 1920, 0, -1920 * 0.14, 1080, 1920); }; }
   function roomPose(i) { const w = wins[i]; return () => { camera.fov = 70; camera.position.set(w.cx, w.cy + 0.03, -0.1); camera.lookAt(w.cx, w.cy - 0.02, -1.8); camera.setViewOffset(1080, 1920, 0, 1920 * 0.24, 1080, 1920); }; }
 
   async function buildStories(kind) {
@@ -226,9 +231,14 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
       out.push({ label: `Ventana ${i + 1}`, url: makeStory('room', { encabezado: data.encabezado, bg, logo: data.logo, name: data.name, ...roomStoryText(data.windows[i], i) }) });
     }
     // portada: la casa de noche con las ventanas abiertas encendidas
-    W0.setOutsideFx(true); bloom.strength = 0.75; bloom.threshold = 0.72;
+    // sin los destellos grandes (en la foto salían en su punto más brillante y tapaban el título) y con menos bloom;
+    // se quedan los foquitos, el brillo de las ventanas y la escarcha
+    W0.setOutsideFx(true); W0.sparkles.forEach(s => { s.visible = false; }); bloom.strength = 0.55; bloom.threshold = 0.74;
     wins.forEach(w => { w.room.visible = w.open ? true : w.room.visible; });
-    const houseBg = await loadImg(snap(1080, 1920, housePose(0)));
+    const houseUrl = snap(1080, 1920, housePose(0));
+    // se restaura en cuanto sale la foto, antes de esperar a que se decodifique (si no, la escena en vivo se dibuja sin destellos unos ms)
+    W0.sparkles.forEach(s => { s.visible = true; }); bloom.strength = 0.75; bloom.threshold = 0.72;
+    const houseBg = await loadImg(houseUrl);
     out.push({ label: 'Mi casa', url: makeStory('house', { encabezado: data.encabezado, bg: houseBg, logo: data.logo, name: data.name, opened: opened(), total: wins.length }) });
     out.push({ label: 'Mis números', url: makeStory('numbers', { encabezado: data.encabezado, destacados: data.destacados, logo: data.logo, name: data.name, story: data.story, windows: data.windows }) });
     if (data.lugar && data.lugar.pos && data.lugar.pos <= 3) out.push({ label: `Nº ${data.lugar.pos} de ${data.lugar.de}`, url: makeStory('rank', { encabezado: data.encabezado, logo: data.logo, name: data.name, pos: data.lugar.pos, win: data.windows.find(w => w.id === 'ranking') }) });
@@ -333,10 +343,53 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
   escuchar(window, 'resize', resize); resize();
   view.pos.copy(wide.pos).add(V(0, 2, 8)); view.look.copy(wide.look);
 
+  /* ---------- precalentado (detrás del telón) ----------
+     three.js compila los shaders y sube texturas/geometrías la PRIMERA vez que algo entra a cuadro.
+     Al abrir el telón la cámara se aleja y entra de golpe toda la casa, el bosque y el cielo: ese era el
+     tropezón. Aquí se compila todo con el mismo destino que usa el composer y se dibuja un cuadro
+     "fantasma" desde la vista amplia con todos los cuartos visibles, para que al abrir ya esté listo. */
+  async function precalentar() {
+    camera.position.copy(wide.pos); camera.lookAt(wide.look); camera.updateMatrixWorld();
+    try {
+      renderer.setRenderTarget(composer.readBuffer); // el RenderPass dibuja ahí: mismas variantes de shader
+      const p = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null);
+      await Promise.race([p, wait(4000)]);
+    } catch (e) { renderer.setRenderTarget(null); }
+    if (!vivo) return;
+    // todo en un solo bloque síncrono: el loop nunca ve los cuartos encendidos ni la cámara movida
+    const antes = wins.map(w => w.room.visible), foyer = W0.foyer.visible;
+    try {
+      wins.forEach(w => { w.room.visible = true; }); W0.foyer.visible = true;
+      camera.position.copy(wide.pos); camera.lookAt(wide.look);
+      renderer.shadowMap.needsUpdate = true; composer.render();
+    } finally {
+      wins.forEach((w, i) => { w.room.visible = antes[i]; }); W0.foyer.visible = foyer;
+      renderer.shadowMap.needsUpdate = true; // la sombra buena, ya sin los cuartos
+    }
+  }
+  // el precalentado es opcional: si algo falla, se compila al vuelo como antes, pero el telón NUNCA se queda pegado
+  const listo = precalentar().catch(e => console.warn('[temporada] precalentado', e));
+  const cuadro = () => new Promise(r => requestAnimationFrame(() => r()));
+  let ventanaT = 0;
+
+  // nitidez adaptable: si el celular no aguanta de forma sostenida (mediana de >36 ms por cuadro, menos de ~28 fps)
+  // baja la resolución un escalón. Nunca la sube de regreso (para que no esté brincando) ni baja de 1.25.
+  let cuadros = [], lentas = 0;
+  function medirCuadro(ms) {
+    if (S.oculto || document.hidden) return;
+    cuadros.push(ms); if (cuadros.length < 90) return;
+    const med = cuadros.sort((a, b) => a - b)[45]; cuadros = [];
+    lentas = med > 36 ? lentas + 1 : 0;
+    const pr = renderer.getPixelRatio();
+    if (lentas >= 2 && pr > 1.25) { renderer.setPixelRatio(Math.max(1.25, pr - 0.25)); composer.setPixelRatio && composer.setPixelRatio(renderer.getPixelRatio()); resize(); lentas = 0; }
+  }
+
   /* ---------- loop ---------- */
   let last = performance.now(), T0 = 0;
   function loop(now) {
-    const dt = Math.min(0.033, (now - last) / 1000); last = now; T0 += dt;
+    const ms = now - last, dt = Math.min(0.033, ms / 1000); last = now; T0 += dt; medirCuadro(ms);
+    // sombras: solo se recalculan mientras se mueve la puerta o una puertita
+    for (const k in tweens) if (k === 'door' || k.startsWith('sh')) { renderer.shadowMap.needsUpdate = true; break; }
     for (const k in tweens) { const tw = tweens[k], p = Math.min(1, (now - tw.t0) / tw.dur); tw.apply(tw.ease(p)); if (p >= 1) { delete tweens[k]; tw.res(); } }
     W0.tick(T0, dt);
     wins.forEach(w => { if (!w.open && w.rattle > now) { const a = Math.sin(T0 * 55) * 0.08; w.L.rotation.y = Math.max(0, a); w.R.rotation.y = Math.min(0, -a); }
@@ -354,12 +407,12 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
     const near = view.pos.z > 1.2 ? 0.25 : 0.02;
     if (camera.fov !== view.fov || camera.near !== near) { camera.fov = view.fov; camera.near = near; camera.updateProjectionMatrix(); }
     if (view.offX || view.offY) camera.setViewOffset(innerWidth, innerHeight, view.offX, view.offY, innerWidth, innerHeight); else if (camera.view && camera.view.enabled) camera.clearViewOffset();
-    composer.render(); if (vivo) raf = requestAnimationFrame(loop);
+    if (!S.oculto) composer.render(); if (vivo) raf = requestAnimationFrame(loop);
   }
   let raf = requestAnimationFrame(loop);
 
   const destroy = () => {
-    vivo = false; cancelAnimationFrame(raf); quitar.forEach(f => f()); apagarAudio();
+    vivo = false; cancelAnimationFrame(raf); clearTimeout(ventanaT); quitar.forEach(f => f()); apagarAudio();
     controls.dispose(); composer.dispose && composer.dispose(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss();
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
     soltarMateriales(); envTex.dispose(); pmrem.dispose();
@@ -377,7 +430,10 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
   if (qs.has('ventana')) {
     $('curtain').classList.add('open'); $('curtain').style.display = 'none'; $('top').classList.add('show'); root.classList.add('house'); setProgress();
     view.pos.copy(wide.pos); view.look.copy(wide.look); S.phase = 'house'; initAudio();
-    setTimeout(() => openWindow(Math.max(0, Math.min(wins.length - 1, (+qs.get('ventana') || 1) - 1))), 300);
+    listo.then(async () => {
+      if (!vivo) return; S.oculto = false; await cuadro(); await cuadro(); if (!vivo) return;
+      ventanaT = setTimeout(() => { if (vivo) openWindow(Math.max(0, Math.min(wins.length - 1, (+qs.get('ventana') || 1) - 1))); }, 300);
+    });
     return destroy;
   }
   // la cámara espera muy cerca de la puerta, detrás del telón
@@ -386,8 +442,13 @@ export async function iniciarTemporada(root, data, { onClose } = {}) {
   async function openCurtain() {
     if (opening) return; opening = true; initAudio(); setMuted(isMuted());
     $('btnOpen').classList.add('hide'); SFX.drumroll(1.4); buzz([10, 40, 10, 40, 10, 40, 10]);
-    await wait(REDUCED ? 200 : 1400);
-    if (saliendo) return; // tocó "Salir" mientras sonaba el redoble
+    // durante el redoble se vuelve a dibujar (todavía detrás del telón) para que al abrir ya vaya fluido
+    const redoble = wait(REDUCED ? 200 : 1400);
+    await listo; if (!vivo) return; S.oculto = false;
+    // al menos dos cuadros reales detrás del telón (con la sombra ya recalculada) antes de abrir, aunque el precalentado
+    // haya terminado después del redoble en un celular lento
+    await Promise.all([redoble, cuadro().then(cuadro)]);
+    if (saliendo || !vivo) return; // tocó "Salir" mientras sonaba el redoble
     SFX.crash(); startMusic(); buzz(60);
     $('curtain').classList.add('open');
     camTo(wide.pos, wide.look, 40, 3.2).then(() => { S.phase = 'door'; $('hint').textContent = 'Toca la puerta para entrar'; $('hint').classList.remove('hide'); });

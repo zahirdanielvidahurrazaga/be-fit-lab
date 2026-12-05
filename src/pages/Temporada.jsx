@@ -21,7 +21,10 @@ async function datosDemo(modo) {
   if (!import.meta.env.DEV) return null;
   const mods = import.meta.glob('../recap/demo-*.json');
   const k = Object.keys(mods).find(p => p.endsWith(`demo-${MODOS[modo].demo}.json`));
-  return k ? (await mods[k]()).default : null;
+  const d = k ? (await mods[k]()).default : null;
+  // revisión: ?lugar=N cambia el lugar de ejemplo para ver los 3 niveles (≤72 Avanzado, ≤143 Intermedio, resto Principiante de 214)
+  const lugar = +new URLSearchParams(window.location.search).get('lugar');
+  return d && lugar > 0 && d.lugar ? { ...d, lugar: { ...d.lugar, pos: lugar } } : d;
 }
 
 async function cargarDatos(demo, modo) {

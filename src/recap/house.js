@@ -189,6 +189,14 @@ export function buildWorld(scene, data) {
     const hit = new THREE.Mesh(new THREE.PlaneGeometry(WIN_W + 0.2, WIN_H + 0.3), new THREE.MeshBasicMaterial({ visible: false })); hit.position.set(w.cx, w.cy, WALL / 2 + 0.1); hit.userData.win = i; house.add(hit); w.hit = hit;
   });
 
+  // celdas sin ventana (con las 12 de la alumna la planta baja queda solo con la puerta): una corona de oro en cada una
+  cells.slice(n).forEach(c => {
+    const wr = new THREE.Group(); wr.add(T(G.tor(0.24, 0.07, 14, 40), C.gold, { outline: 0.014 }));
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; wr.add(T(G.sph(0.04, 10, 8), C.white, { at: [Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0.06], outline: 0.006 })); }
+    [-1, 1].forEach(s => wr.add(T(G.tor(0.07, 0.026), C.wine, { at: [s * 0.055, -0.24, 0.08], rot: [0, 0, s * 0.6], outline: 0.008 })));
+    wr.position.set(c.cx, c.cy, WALL / 2 + 0.04); house.add(wr);
+  });
+
   // --- puerta, toldo y recibidor
   frame(doorX, doorB, doorW, doorH);
   const dg = new THREE.BoxGeometry(doorW, doorH, 0.06); dg.translate(doorW / 2, doorH / 2, 0);

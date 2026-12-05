@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 import fontJson from 'three/examples/fonts/helvetiker_bold.typeface.json';
-import { C, T, G, toon, face, canvas, wallpaper, hex, fitText, SERIF, SCRIPT, oroCanvas } from './toon.js';
+import { C, T, G, toon, face, canvas, wallpaper, hex, fitText, SERIF, SCRIPT, oroCanvas, dotTex } from './toon.js';
 // tintas de los carteles (paleta sobria): rojo, tinta oscura, marfil y azul noche
 const ROJO = '#A3192D', TINTA = '#2B2620', MARFIL = '#FFFDF9', NOCHE = '#14213A', CHAMPAN = '#E3D7BF';
 
@@ -56,10 +56,10 @@ function balloonNumber(text, colors, { size = 0.26, y = 0.12, z = MID - 0.1 } = 
   return g;
 }
 
-function poster(w, h, draw, at, frame = C.white) {
+function poster(w, h, draw, at, frame = C.white, res = 600) {
   const g = new THREE.Group();
   g.add(T(G.rbox(w + 0.05, h + 0.05, 0.03, 0.012), frame, { outline: 0.008 }));
-  const tex = canvas(Math.round(w * 600), Math.round(h * 600), draw);
+  const tex = canvas(Math.round(w * res), Math.round(h * res), draw);
   const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshToonMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 }));
   p.position.z = 0.017; g.add(p); g.position.set(...at); return g;
 }
@@ -255,6 +255,66 @@ const THEMES = {
     tr.position.set(0, 0.24, 0); tr.userData.update = t => { tr.rotation.y = Math.sin(t * 1.2) * 0.5; tr.position.y = 0.24 + Math.abs(Math.sin(t * 2.4)) * 0.03; }; pod.add(tr);
     pod.position.set(0, FLOOR, MID - 0.05); g.add(pod);
     g.add(balloonNumber(String(I.de ?? ''), [C.gold, C.gold, C.gold], { size: 0.09, y: 0.26, z: BACK + 0.15 }));
+  },
+  niveles(g, I = {}) { // el ranking en tercios: el árbol se enciende hasta su nivel y el pizarrón lo marca en rojo
+    g.add(shell(wallpaper('dots', '#F6F1E7', '#ECE1CB'), C.wood));
+    const N =Math.max(0, Math.min(2, I.nivel ?? 0)), NOMBRES = ['PRINCIPIANTE', 'INTERMEDIO', 'AVANZADO'];
+    // árbol de tres pisos: abajo Principiante, en medio Intermedio, arriba Avanzado (y medidas desde el piso)
+    const tree = new THREE.Group(), bulbs = [];
+    tree.add(T(G.cyl(0.045, 0.05, 0.1, 16), C.woodD, { at: [0, 0.05, 0] }));
+    const PISOS = [{ r: 0.26, h: 0.28, y: 0.22, n: 10 }, { r: 0.2, h: 0.24, y: 0.42, n: 8 }, { r: 0.14, h: 0.22, y: 0.61, n: 6 }];
+    PISOS.forEach((p, k) => {
+      const prendido = k <= N;
+      tree.add(T(G.cone(p.r, p.h, 32), prendido ? C.pine : C.pineD, { at: [0, p.y, 0], outline: 0.01 }));
+      // foquitos en la orilla de cada piso: prendidos hasta su nivel, apagados de ahí para arriba
+      const yb = -p.h / 2 + 0.035, rad = p.r * (1 - 0.035 / p.h) + 0.01;
+      for (let i = 0; i < p.n; i++) {
+        const a = (i / p.n) * Math.PI * 2 + k * 0.4, at = [Math.cos(a) * rad, p.y + yb, Math.sin(a) * rad];
+        if (prendido) { const col = [0xffd27a, 0xfff2d0, 0xffe7b0][i % 3], b = new THREE.Mesh(G.sph(0.018, 10, 8), new THREE.MeshBasicMaterial({ color: col })); b.position.set(...at); b.userData.base = b.material.color.clone(); b.userData.ph = i * 0.9 + k * 2;
+          // halo cálido: adentro del cuarto el bloom es suave y sin esto el foco se ve beige
+          const hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTex, color: col, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending })); hl.scale.set(0.075, 0.075, 1); b.add(hl); b.userData.halo = hl;
+          bulbs.push(b); tree.add(b); }
+        else tree.add(T(G.sph(0.013, 10, 8), 0x6f685f, { at, outline: 0 })); // foco apagado: vidrio ahumado
+      }
+      // guirnalda de oro solo en los pisos encendidos
+      if (prendido) tree.add(T(G.tor(p.r * 0.55 + 0.008, 0.008, 8, 40), C.gold, { at: [0, p.y - p.h * 0.05, 0], rot: [Math.PI / 2, 0, 0], outline: 0 }));
+    });
+    // moño rojo en el piso de SU nivel
+    const P = PISOS[N], bow = new THREE.Group();
+    [-1, 1].forEach(d => bow.add(T(G.sph(0.028, 14, 10), C.wine, { at: [d * 0.03, 0.006, 0], scale: [1.35, 0.72, 0.5], rot: [0, 0, d * 0.42], outline: 0.004 })));
+    bow.add(T(G.sph(0.013, 10, 8), C.wine, { at: [0, 0, 0.006], outline: 0.004 }));
+    [-1, 1].forEach(d => bow.add(T(G.rbox(0.013, 0.05, 0.006, 0.003), C.wine, { at: [d * 0.012, -0.032, 0], rot: [0, 0, -d * 0.28], outline: 0.004 })));
+    bow.scale.setScalar(0.62 + P.r); // más chico en el piso de arriba, que es angosto
+    bow.position.set(0, P.y - 0.02, P.r * (0.5 + 0.02 / P.h) + 0.018); tree.add(bow);
+    // estrella: solo brilla (y late) si llegó a Avanzado
+    const sh = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.03 : 0.07, a = Math.PI / 2 + i * Math.PI / 5; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const sg = new THREE.ExtrudeGeometry(sh, { depth: 0.025, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 2 }); sg.center();
+    const star = T(sg, C.gold, { at: [0, 0.79, 0], outline: 0.006, mat: N === 2 ? { emissive: C.gold, emissiveIntensity: 0.55 } : {} });
+    if (N === 2) star.userData.update = t => { star.rotation.y = Math.sin(t * 1.4) * 0.5; star.scale.setScalar(1 + Math.sin(t * 3) * 0.07); };
+    tree.add(star);
+    tree.userData.update = t => bulbs.forEach(b => { const k = Math.max(0, Math.sin(t * 2.6 + b.userData.ph)); b.material.color.copy(b.userData.base).multiplyScalar(0.85 + 0.15 * k); b.userData.halo.material.opacity = 0.35 + 0.45 * k; });
+    tree.position.set(-0.15, FLOOR, MID - 0.05); g.add(tree);
+    // regalos al pie del árbol
+    [[-0.36, 0.1, 0.11, C.white, C.gold, 0.4], [0.04, 0.14, 0.09, C.wine, C.gold, -0.3]].forEach(([x, z, s, a, b, ry]) => {
+      const gf = new THREE.Group(); gf.add(T(G.rbox(s, s * 0.85, s, 0.015), a)); gf.add(T(G.rbox(s * 0.22, s * 0.86, s + 0.004, 0.006), b)); gf.add(T(G.rbox(s + 0.004, s * 0.86, s * 0.22, 0.006), b));
+      gf.position.set(x, FLOOR + s * 0.425, MID - 0.05 + z); gf.rotation.y = ry; g.add(gf); });
+    // pizarrón en caballete con los tres niveles (de arriba abajo, como el árbol); el suyo en rojo
+    const ea = new THREE.Group();
+    [-1, 1].forEach(d => ea.add(T(G.cyl(0.011, 0.011, 0.7, 8), C.woodD, { at: [d * 0.1, 0.35, 0.02], rot: [0, 0, d * 0.07], outline: 0.004 })));
+    ea.add(T(G.cyl(0.011, 0.011, 0.64, 8), C.woodD, { at: [0, 0.31, -0.1], rot: [0.32, 0, 0], outline: 0.004 }));
+    ea.add(T(G.rbox(0.32, 0.022, 0.06, 0.008), C.woodD, { at: [0, 0.17, 0.04], outline: 0.004 }));
+    ea.add(poster(0.28, 0.42, (x, w, h) => {
+      x.fillStyle = MARFIL; x.fillRect(0, 0, w, h); x.fillStyle = NOCHE; x.fillRect(0, 0, w, h * 0.2);
+      fitText(x, 'NIVELES', w / 2, h * 0.13, w * 0.74, { size: h * 0.075, weight: 700, spacing: 0.24, color: oroCanvas(x, w * 0.15, 0, w * 0.85, h * 0.2) });
+      x.fillStyle = CHAMPAN; [1, 2].forEach(i => x.fillRect(w * 0.16, h * (0.225 + i * 0.25), w * 0.68, 3));
+      [2, 1, 0].forEach((k, i) => {
+        const y0 = h * (0.25 + i * 0.25), rh = h * 0.2, suyo = k === N;
+        if (suyo) { x.fillStyle = ROJO; x.beginPath(); x.roundRect ? x.roundRect(w * 0.07, y0, w * 0.86, rh, 14) : x.rect(w * 0.07, y0, w * 0.86, rh); x.fill(); x.strokeStyle = oroCanvas(x, 0, y0, w, y0 + rh); x.lineWidth = 5; x.stroke(); }
+        fitText(x, NOMBRES[k], w / 2, y0 + rh * 0.64, w * 0.74, { size: rh * 0.36, weight: suyo ? 700 : 600, spacing: 0.1, color: suyo ? MARFIL : 'rgba(43,38,32,.42)' });
+      });
+    }, [0, 0.4, 0.04], C.gold, 1400));
+    ea.position.set(0.25, FLOOR, MID + 0.08); ea.rotation.y = -0.28; g.add(ea);
   },
   fiesta(g, I = {}) { // 3 clases especiales
     g.add(shell(wallpaper('xstars', '#14213A', '#3A4A6A', '#E0C27A'), C.lilacD, 0.35));

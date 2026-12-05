@@ -1,4 +1,4 @@
-// Convierte lo que regresa la RPC `mi_temporada` en las 11 ventanas de la casa.
+// Convierte lo que regresa la RPC `mi_temporada` en las 12 ventanas de la casa.
 // Todo el texto se arma aquí para que cada alumna vea SUS números y frases que
 // tengan sentido aunque le falten datos (sin café, sin clases especiales, etc.).
 
@@ -93,12 +93,21 @@ export function armarTemporada(st) {
     W.push({ id: 'ranking', room: 'podio', big: redondeo ? `Top ${redondeo}%` : 'En la lista', label: redondeo ? 'de las más constantes' : 'de la temporada', sub: `Entre ${lu.de} alumnas de Be Fit Lab.`, info: { de: lu.de } });
   }
 
-  // 10 · clases especiales
+  // 10 · nivel (pedido de Brenda, 4-dic): el mismo ranking partido en tercios.
+  // Tercio de arriba = Avanzado, el de en medio = Intermedio, el de abajo = Principiante.
+  // `pos` viene con empates (cuántas tomaron más clases + 1), así que las empatadas caen juntas.
+  const nivel = !lu.pos || !lu.de ? 0 : lu.pos <= Math.ceil(lu.de / 3) ? 2 : lu.pos <= Math.ceil((lu.de * 2) / 3) ? 1 : 0;
+  const reparto = `Repartimos a ${lu.de ? `las ${lu.de}` : 'las'} alumnas en tres niveles según sus clases.`;
+  W.push({ id: 'nivel', room: 'niveles', big: ['Principiante', 'Intermedio', 'Avanzado'][nivel], label: 'tu nivel de la temporada',
+    sub: `${reparto} ${['Aquí empieza tu camino: 2027 es para subir.', 'Tú estás en el de en medio, a un paso del más alto.', 'Tú estás en el más alto.'][nivel]}`,
+    info: { nivel } });
+
+  // 11 · clases especiales
   W.push(st.especiales > 0
     ? { id: 'especiales', room: 'fiesta', big: String(st.especiales), label: st.especiales === 1 ? 'clase especial' : 'clases especiales', sub: 'No te perdiste las fiestas del estudio.', info: { n: st.especiales } }
     : { id: 'especiales', room: 'fiesta', big: '2027', label: 'tu primera clase especial', sub: 'Las clases temáticas te esperan el año que viene.', info: { n: 0 } });
 
-  // 11 · primera clase
+  // 12 · primera clase
   const dDesde = st.primera ? diasEntre(ARRANQUE_APP, st.primera) : 0;
   const semanas = st.primera && st.hasta ? Math.floor(diasEntre(st.primera, st.hasta) / 7) : 0;
   W.push({ id: 'inicio', room: 'bienvenida', big: cap(fecha(st.primera)) || '—', label: 'tu primera clase',
