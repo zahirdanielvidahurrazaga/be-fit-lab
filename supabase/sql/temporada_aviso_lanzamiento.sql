@@ -25,7 +25,7 @@ begin
     insert into public.notification_logs (user_id, type, title, body, data)
     select u.id, 'general',
            'Tu temporada Be Fit ya llegó',
-           'Te dejamos una carta: abre tu casa y descubre las 11 ventanas de tu temporada en el estudio.',
+           'Te dejamos una carta: abre tu casa y descubre las 12 ventanas de tu temporada en el estudio.',
            jsonb_build_object('kind', 'temporada')
     from public.users u
     where u.role = 'CLIENT'
